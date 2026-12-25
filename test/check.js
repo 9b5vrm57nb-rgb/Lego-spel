@@ -5,7 +5,7 @@ const meld = (...a) => { fout++; console.log('FOUT', ...a); };
 for (const s of SETS) {
   const vol = new Map(), nop = new Set(), top = new Map();
   let n = 0;
-  if (s.stappen.length < 25) meld(s.id, 'heeft maar', s.stappen.length, 'stappen');
+  if (s.stappen.length < 40) meld(s.id, 'heeft maar', s.stappen.length, 'stappen');
   s.stappen.forEach(([tekst, ...bl], i) => {
     const waar = `${s.id} stap ${i + 1} (${tekst})`;
     if (!bl.length) meld(waar, 'geen blokjes');

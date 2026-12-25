@@ -4,16 +4,21 @@ Een bouwspel met blokjes voor kinderen vanaf 5 jaar. Kies een doos, kijk naar he
 
 | Set | Stappen | Blokjes |
 | --- | --- | --- |
-| Dino Dop | 32 | 45 |
-| Raket Zoef | 29 | 39 |
-| Eenhoorn Twinkel | 33 | 47 |
-| IJskar Jummie | 31 | 43 |
-| Kasteel Kiekeboe | 30 | 47 |
-| Brandweer Tatuu | 30 | 38 |
-| Piratenboot Plons | 29 | 33 |
-| Poes Snor | 27 | 38 |
-| Robot Bliep | 27 | 39 |
-| Taart Hiep Hoi | 27 | 46 |
+| Dino Dop | 42 | 57 |
+| Raket Zoef | 41 | 54 |
+| Eenhoorn Twinkel | 41 | 56 |
+| IJskar Jummie | 40 | 55 |
+| Kasteel Kiekeboe | 40 | 61 |
+| Brandweer Tatuu | 40 | 49 |
+| Piratenboot Plons | 41 | 46 |
+| Poes Snor | 40 | 52 |
+| Robot Bliep | 40 | 53 |
+| Taart Hiep Hoi | 40 | 68 |
+| Trein Tsjoek | 41 | 52 |
+| Olifant Toeter | 42 | 61 |
+| Boerderij Boe | 44 | 55 |
+| Zeemeermin Bubbel | 40 | 53 |
+| Speeltuin Joepie | 43 | 60 |
 
 ## Spelen
 

@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await c.route(/^https:/, r => r.abort());
     const p = await c.newPage(); p.on('pageerror', e => fouten.push(e.message)); await p.goto(url); return p;
   };
-  const maten = { dino: [1024, 768], raket: [390, 780], eenhoorn: [820, 1100], ijskar: [1280, 720], kasteel: [844, 390], brandweer: [900, 650], boot: [390, 700], poes: [768, 900], robot: [900, 650], taart: [390, 700] };
+  const maten = { dino: [1024, 768], raket: [390, 780], eenhoorn: [820, 1100], ijskar: [1280, 720], kasteel: [844, 390], brandweer: [900, 650], boot: [390, 700], poes: [768, 900], robot: [900, 650], taart: [390, 700], trein: [900, 650], olifant: [768, 900], boerderij: [900, 650], zeemeermin: [390, 700], speeltuin: [900, 650] };
   if (wie === 'regels') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
     const p = await nieuw(1200, 900); await foto(p, 'thuis'); await foto(await nieuw(390, 780), 'thuis-smal');
@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await p.click('#terug'); eis((await nu()).stap === 13, 'stap terug werkt');
     await p.reload(); await p.waitForSelector('.blokje'); eis((await nu()).stap === 13, 'blijft bewaard na herladen');
     await p.click('#naarHuis'); await Promise.all([p.waitForEvent('load'), p.click('#vernieuw')]); await p.waitForSelector('.doos .bezig');
-    eis(await p.locator('.doos').count() === 10, 'vernieuwen herlaadt en houdt de voortgang');
+    eis(await p.locator('.doos').count() === 15, 'vernieuwen herlaadt en houdt de voortgang');
   }
   await Promise.all(Object.entries(maten).filter(([id]) => id === wie).map(async ([id, [w, h]]) => {
     const p = await nieuw(w, h); await p.evaluate(i => { location.hash = i; }, id); await p.waitForSelector('.blokje');
