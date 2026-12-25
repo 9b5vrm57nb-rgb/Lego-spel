@@ -72,6 +72,20 @@
     ster(c, w, h) { c.fillStyle = '#ffb800'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = h * (i % 2 ? 0.2 : 0.46); c.lineTo(w / 2 + r * Math.cos(a), h * 0.53 + r * Math.sin(a)); } c.fill(); },
     raam(c, w, h) { rondje(c, w / 2, h / 2, h * 0.46, '#ffd21f'); rondje(c, w / 2, h / 2, h * 0.35, '#c9f0ff'); c.strokeStyle = '#fff'; c.lineWidth = h * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, h / 2, h * 0.23, 3.4, 4.6); c.stroke(); },
     venster(c, w, h) { for (const x of [0.3, 0.7]) { c.fillStyle = '#6b3fb0'; c.beginPath(); c.arc(w * x, h * 0.42, h * 0.28, Math.PI, 0); c.lineTo(w * x + h * 0.28, h * 0.9); c.lineTo(w * x - h * 0.28, h * 0.9); c.fill(); c.fillStyle = '#ffe680'; c.beginPath(); c.arc(w * x, h * 0.42, h * 0.18, Math.PI, 0); c.lineTo(w * x + h * 0.18, h * 0.82); c.lineTo(w * x - h * 0.18, h * 0.82); c.fill(); } },
+    snoet(c, w, h) {
+      c.fillStyle = '#ff7fb5'; c.beginPath(); c.ellipse(w / 2, h * 0.3, h * 0.14, h * 0.1, 0, 0, 7); c.fill();
+      c.strokeStyle = '#1d1d28'; c.lineWidth = h * 0.045; c.lineCap = 'round';
+      for (const k of [-1, 1]) {
+        c.beginPath(); c.arc(w / 2 + k * h * 0.13, h * 0.5, h * 0.13, 0, Math.PI); c.stroke();
+        for (const y of [0.42, 0.56, 0.7]) { c.beginPath(); c.moveTo(w / 2 + k * h * 0.42, h * (0.5 + (y - 0.5) * 0.5)); c.lineTo(w / 2 + k * h * 0.74, h * y); c.stroke(); }
+      }
+    },
+    knoppen(c, w, h) { ['#e8312a', '#ffd21f', '#35ad4a', '#ffffff'].forEach((k, i) => { rondje(c, w * (0.2 + i * 0.2), h / 2, h * 0.32, '#1d1d28'); rondje(c, w * (0.2 + i * 0.2), h / 2, h * 0.25, k); }); },
+    schedel(c, w, h) {
+      const x = w / 2; rondje(c, x, h * 0.42, h * 0.36, '#fff'); c.fillRect(x - h * 0.2, h * 0.6, h * 0.4, h * 0.3);
+      for (const k of [-1, 1]) rondje(c, x + k * h * 0.14, h * 0.4, h * 0.09, '#1d1d28');
+      c.strokeStyle = '#1d1d28'; c.lineWidth = h * 0.05; c.lineCap = 'round'; c.beginPath(); c.arc(x, h * 0.54, h * 0.16, 0.4, Math.PI - 0.4); c.stroke();
+    },
     lamp(c, w, h) { rondje(c, w / 2, h / 2, h * 0.38, '#fff'); rondje(c, w / 2, h / 2, h * 0.3, '#ffd21f'); },
   };
   const prints = {};

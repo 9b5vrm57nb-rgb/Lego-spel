@@ -1,7 +1,7 @@
 name: Website
 on:
   push:
-    branches: [main]
+    branches: [claude/wonderful-pascal-hbjyj0] # deze branch mag publiceren naar github-pages
   workflow_dispatch:
 permissions:
   contents: read

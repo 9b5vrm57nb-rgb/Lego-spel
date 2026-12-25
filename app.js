@@ -67,12 +67,12 @@
   function richtDoel() {
     const alle = blokkenTot(Math.min(stap + 1, set.stappen.length));
     const k = kader(stap === 0 || klaar ? alle : alle.slice(1));
-    doel.mid.copy(k.mid); doel.r = Math.max(k.r * (klaar ? 1.12 : 1.04), 4.6);
+    doel.mid.copy(k.mid); doel.r = Math.max(k.r * (klaar ? 1.25 : 1.04), 4.6);
     if (!klaar && stap) { // kleine blokjes: dichterbij, zodat ze met een vinger te raken zijn
       const n = kader(set.stappen[stap].slice(1)), r = Math.min(doel.r, Math.max(n.r * 3.4, 5.4));
       doel.mid.lerp(n.mid, 1 - r / doel.r); doel.r = r;
     }
-    if (klaar) doel.mid.y -= cam.aspect < 0.9 ? (k.r * 0.3) / cam.aspect : k.r * 0.12; // ruimte voor de knoppen
+    if (klaar) doel.mid.y -= cam.aspect < 0.9 ? (k.r * 0.42) / cam.aspect : k.r * 0.3; // ruimte voor de knoppen
     doel.yaw = set.yaw; doel.pitch = 30;
   }
 
@@ -308,6 +308,18 @@
   }
   addEventListener('hashchange', route);
 
+  // Vernieuwen: haal elk bestand opnieuw op, voorbij het geheugen van de browser, en herlaad dan.
+  $('vernieuw').onclick = async () => {
+    const k = $('vernieuw'), tekst = k.querySelector('span'), balkje = k.querySelector('i');
+    const alles = ['index.html', 'style.css', 'sets.js', 'bricks.js', 'app.js', location.pathname]; let n = 0;
+    k.disabled = true; tekst.textContent = 'Even wachten...';
+    const klaarMet = await Promise.all(alles.map(async f => {
+      let ok = false; try { ok = (await fetch(f, { cache: 'reload' })).ok; } catch {}
+      balkje.style.transform = `scaleX(${++n / alles.length})`; return ok;
+    }));
+    if (klaarMet.some(Boolean)) return location.reload();
+    tekst.textContent = 'Geen internet. Probeer straks nog eens.'; balkje.style.transform = ''; k.disabled = false;
+  };
   $('naarHuis').onclick = $('andere').onclick = () => { location.hash = ''; };
   $('naarBoek').onclick = () => { location.hash = set.id + '-boek'; };
   $('boekDicht').onclick = () => { location.hash = location.hash.slice(1).split('-')[0]; };

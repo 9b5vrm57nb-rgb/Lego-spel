@@ -1,5 +1,5 @@
 // Speelt elke set helemaal uit door elk blokje echt te slepen (of te tikken).
-// Gebruik: node test/speel.js <dino|raket|eenhoorn|ijskar|kasteel|regels> [map voor schermafbeeldingen]
+// Gebruik: node test/speel.js <naam van een set|regels> [map voor schermafbeeldingen]
 // Start ze gerust naast elkaar; raket draait met animaties aan, de rest zonder (sneller).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await c.route(/^https:/, r => r.abort());
     const p = await c.newPage(); p.on('pageerror', e => fouten.push(e.message)); await p.goto(url); return p;
   };
-  const maten = { dino: [1024, 768], raket: [390, 780], eenhoorn: [820, 1100], ijskar: [1280, 720], kasteel: [844, 390] };
+  const maten = { dino: [1024, 768], raket: [390, 780], eenhoorn: [820, 1100], ijskar: [1280, 720], kasteel: [844, 390], brandweer: [900, 650], boot: [390, 700], poes: [768, 900], robot: [900, 650], taart: [390, 700] };
   if (wie === 'regels') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
     const p = await nieuw(1200, 900); await foto(p, 'thuis'); await foto(await nieuw(390, 780), 'thuis-smal');
@@ -27,6 +27,8 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     t = await nu(); await sleep(`.blokje[data-s="${t.s}"]`, t.x + 12, t.y + 8); eis((await nu()).stap === 14, 'ongeveer juist is goed genoeg');
     await p.click('#terug'); eis((await nu()).stap === 13, 'stap terug werkt');
     await p.reload(); await p.waitForSelector('.blokje'); eis((await nu()).stap === 13, 'blijft bewaard na herladen');
+    await p.click('#naarHuis'); await Promise.all([p.waitForEvent('load'), p.click('#vernieuw')]); await p.waitForSelector('.doos .bezig');
+    eis(await p.locator('.doos').count() === 10, 'vernieuwen herlaadt en houdt de voortgang');
   }
   await Promise.all(Object.entries(maten).filter(([id]) => id === wie).map(async ([id, [w, h]]) => {
     const p = await nieuw(w, h); await p.evaluate(i => { location.hash = i; }, id); await p.waitForSelector('.blokje');
