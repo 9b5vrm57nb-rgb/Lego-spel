@@ -1,0 +1,330 @@
+{
+  const { SETS, maat } = BOUW, { PL, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel } = BLOK, T = THREE;
+  const $ = id => document.getElementById(id);
+  const rustig = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  // --- Bewaren op dit toestel ---
+  const lees = (k, d) => { try { const v = JSON.parse(localStorage.getItem('bouw.' + k)); return v ?? d; } catch { return d; } };
+  const bewaar = (k, v) => { try { localStorage.setItem('bouw.' + k, JSON.stringify(v)); } catch {} };
+
+  // --- Geluid en stem ---
+  let ac;
+  function toon(f, wacht = 0, duur = 0.12, soort = 'triangle', hard = 0.2) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + wacht;
+      o.type = soort; o.frequency.value = f; g.gain.setValueAtTime(hard, t); g.gain.exponentialRampToValueAtTime(0.001, t + duur);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + duur);
+    } catch {}
+  }
+  const klik = () => { toon(190, 0, 0.05, 'square', 0.14); toon(780, 0.045, 0.08); };
+  const goed = () => [523, 659, 784].forEach((f, i) => toon(f, 0.08 + i * 0.08, 0.16));
+  const oeps = () => { toon(260, 0, 0.14); toon(200, 0.12, 0.2); };
+  const fanfare = () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => toon(f, i * 0.14, 0.32));
+  let stemAan = lees('stem', true), hulpAan = lees('hulp', true);
+  function zeg(t) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      s.cancel(); if (!stemAan) return;
+      const u = new SpeechSynthesisUtterance(t), v = s.getVoices().filter(v => /^nl/i.test(v.lang));
+      u.lang = 'nl-BE'; u.rate = 0.9; const best = v.find(v => /BE/i.test(v.lang)) || v[0]; if (best) u.voice = best;
+      s.speak(u);
+    } catch {}
+  }
+
+  // --- 3D-toneel ---
+  const doek = $('doek'), veld = $('veld');
+  const r3 = new T.WebGLRenderer({ canvas: doek, antialias: true, alpha: true });
+  r3.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r3.shadowMap.enabled = true; r3.shadowMap.type = T.PCFSoftShadowMap;
+  const toneel = new T.Scene(); licht(toneel, true);
+  const cam = new T.PerspectiveCamera(26, 1, 0.5, 400);
+  const vast = new T.Group(), los = new T.Group(), spook = new T.Group(); toneel.add(vast, los, spook);
+  const zicht = { mid: new T.Vector3(8, 2, 4), r: 10, yaw: 30, pitch: 30 }, doel = { mid: new T.Vector3(8, 2, 4), r: 10, yaw: 30, pitch: 30 };
+  const spookMat = new T.MeshBasicMaterial({ color: '#ffe600', transparent: true, opacity: 0.5, depthTest: false });
+  const spookLijn = new T.LineBasicMaterial({ color: '#ff1f6b', depthTest: false, transparent: true });
+
+  let set = null, stap = 0, open = [], sleep = null, gekozen = null, missers = 0, klaar = false, dans = 0, wissel = 0;
+  const animaties = [];
+
+  const blokkenTot = n => set.stappen.slice(0, n).flatMap(s => s.slice(1));
+  function zetNeer(b, nr, val) {
+    const g = plaats(maak(b), b); g.userData.stap = nr; vast.add(g);
+    if (val && !rustig) { const y = g.position.y; animaties.push({ t: 0, duur: 0.13, doe: p => { g.position.y = y + 0.7 * (1 - p); }, }); }
+  }
+  function leeg(g) { while (g.children.length) g.remove(g.children[0]); }
+
+  function toonSpook() {
+    leeg(spook);
+    if (klaar || !(hulpAan || missers > 1)) return;
+    for (const b of open) {
+      const m = maat(b.t), H = m.h * PL, geo = new T.BoxGeometry(m.w, H, m.d);
+      const d = new T.Mesh(geo, spookMat), l = new T.LineSegments(new T.EdgesGeometry(geo), spookLijn);
+      for (const o of [d, l]) { o.position.set(b.x + m.w / 2, b.y * PL + H / 2, b.z + m.d / 2); o.renderOrder = 5; spook.add(o); }
+    }
+  }
+
+  function richtDoel() {
+    const alle = blokkenTot(Math.min(stap + 1, set.stappen.length));
+    const k = kader(stap === 0 || klaar ? alle : alle.slice(1));
+    doel.mid.copy(k.mid); doel.r = Math.max(k.r * (klaar ? 1.12 : 1.04), 4.6);
+    if (!klaar && stap) { // kleine blokjes: dichterbij, zodat ze met een vinger te raken zijn
+      const n = kader(set.stappen[stap].slice(1)), r = Math.min(doel.r, Math.max(n.r * 3.4, 5.4));
+      doel.mid.lerp(n.mid, 1 - r / doel.r); doel.r = r;
+    }
+    if (klaar) doel.mid.y -= cam.aspect < 0.9 ? (k.r * 0.3) / cam.aspect : k.r * 0.12; // ruimte voor de knoppen
+    doel.yaw = set.yaw; doel.pitch = 30;
+  }
+
+  // Plaatje voor een stap: alles tot nu toe, met een roze rand om wat nieuw is.
+  function stapPlaatje(s, i, w, h) {
+    const voor = s.stappen.slice(0, i).flatMap(x => x.slice(1)), nieuw = s.stappen[i].slice(1);
+    const beeld = i ? voor.slice(1).concat(nieuw) : nieuw;
+    return knip(voor, nieuw, w, h, s.yaw, 30, beeld);
+  }
+
+  // Het plaatje krijgt de vorm van het vel papier, zodat het zo groot mogelijk is.
+  function tekenBlad() {
+    const p = $('stapPlaat'), w = p.clientWidth || 400, h = p.clientHeight || 300, f = Math.min(2, 1400 / Math.max(w, h));
+    p.src = stapPlaatje(set, stap, Math.round(w * f), Math.round(h * f));
+  }
+  function startStap(praat = true) {
+    if (stap >= set.stappen.length) return maakKlaar();
+    const [tekst, ...bl] = set.stappen[stap];
+    open = bl.slice(); missers = 0; gekozen = null;
+    $('stapNr').textContent = stap + 1; $('stapTekst').textContent = tekst;
+    tekenBlad(); $('stapPlaat').alt = 'Stap ' + (stap + 1) + ': ' + tekst;
+    $('terug').hidden = stap === 0;
+    vulBak(); toonSpook(); richtDoel(); balk();
+    if (praat) zeg(tekst);
+  }
+  function balk() {
+    const v = $('voortgang'), n = set.stappen.length;
+    v.firstElementChild.style.width = (100 * stap) / n + '%'; v.setAttribute('aria-valuemax', n); v.setAttribute('aria-valuenow', stap);
+  }
+
+  // De bak: de juiste blokjes, plus foute om te kiezen.
+  const naam = b => { const m = maat(b.t); return `${b.c}, ${m.soort} ${m.w} bij ${m.d}`; };
+  function vulBak() {
+    const nodig = [...new Map(open.map(b => [sleutel(b), b])).values()], keuze = nodig.slice();
+    const rest = set.stappen.flatMap(s => s.slice(1)).filter(b => maat(b.t).w < 9);
+    for (let i = 0; i < rest.length && keuze.length < 3 && stap > 0; i++) {
+      const b = rest[(stap * 7 + i * 5) % rest.length];
+      // Niet twee keer bijna hetzelfde: zelfde kleur met zelfde grootte of zelfde ronde vorm is te moeilijk.
+      const lijkt = k => { const p = maat(k.t), q = maat(b.t); return k.c === b.c && ([p.w, p.d].sort() + '' === [q.w, q.d].sort() + '' || (p.soort === q.soort && p.soort !== 'blok')); };
+      if (!keuze.some(lijkt)) keuze.push(b);
+    }
+    const draai = stap % keuze.length, rij = keuze.slice(draai).concat(keuze.slice(0, draai));
+    $('bak').replaceChildren(...rij.map(b => {
+      const k = document.createElement('button'), im = new Image(), n = document.createElement('b');
+      k.className = 'blokje'; k.dataset.s = sleutel(b); k.setAttribute('aria-label', naam(b)); im.src = blokPlaatje(b); im.alt = ''; k.append(im, n);
+      k.addEventListener('pointerdown', e => pak(e, b, k));
+      k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const d = open.find(o => sleutel(o) === sleutel(b)); d ? raak(d) : fout(k); } });
+      return k;
+    }));
+    telBak();
+  }
+  function telBak() {
+    for (const k of $('bak').children) {
+      const n = open.filter(b => sleutel(b) === k.dataset.s).length;
+      k.lastChild.textContent = n > 1 ? n + '×' : '';
+      k.classList.toggle('gekozen', gekozen === k);
+    }
+  }
+  function schud(k, klasse) { k.classList.remove('mis', 'dit'); void k.offsetWidth; k.classList.add(klasse); }
+  function fout(k) {
+    oeps(); schud(k, 'mis'); missers++;
+    if (missers > 1) { const j = [...$('bak').children].find(x => open.some(b => sleutel(b) === x.dataset.s)); if (j) schud(j, 'dit'); }
+    zeg('Oeps! Kijk nog eens goed in het boekje.'); toonSpook();
+  }
+
+  // --- Slepen ---
+  const straal = new T.Raycaster(), vlak = new T.Plane(new T.Vector3(0, 1, 0), 0), punt = new T.Vector3();
+  function pak(e, b, k) {
+    if (e.button || sleep || klaar || wissel) return;
+    e.preventDefault(); toon(420, 0, 0.05);
+    if (!open.some(o => sleutel(o) === sleutel(b))) return fout(k);
+    gekozen = k; telBak(); begin(e, b, true);
+  }
+  function begin(e, b, uitBak) {
+    const g = maak(b); g.visible = false; los.add(g);
+    sleep = { b, g, id: e.pointerId, x0: e.clientX, y0: e.clientY, ver: false, uitBak, raakt: null, hef: e.pointerType === 'touch' ? 46 : 0 };
+    beweeg(e);
+  }
+  function beweeg(e) {
+    if (!sleep || e.pointerId !== sleep.id) return;
+    if (Math.hypot(e.clientX - sleep.x0, e.clientY - sleep.y0) > 12) sleep.ver = true;
+    const v = doek.getBoundingClientRect();
+    const in3d = !sleep.uitBak || sleep.ver;
+    sleep.g.visible = in3d; if (!in3d) return;
+    straal.setFromCamera({ x: ((e.clientX - v.left) / v.width) * 2 - 1, y: 1 - ((e.clientY - sleep.hef - v.top) / v.height) * 2 }, cam);
+    const m = maat(sleep.b.t); let best = null;
+    for (const o of open) {
+      if (sleutel(o) !== sleutel(sleep.b)) continue;
+      vlak.constant = -(o.y + m.h / 2) * PL;
+      if (!straal.ray.intersectPlane(vlak, punt)) continue;
+      const x = punt.x - m.w / 2, z = punt.z - m.d / 2, a = Math.hypot(x - o.x, z - o.z);
+      if (!best || a < best.a) best = { o, a, x, z };
+    }
+    if (!best) return;
+    const grens = Math.max(1.3, Math.min(m.w, m.d) * 0.6), raakt = best.a < grens;
+    if (raakt && !sleep.raakt) toon(620, 0, 0.04);
+    sleep.raakt = raakt ? best.o : null;
+    if (raakt) sleep.g.position.set(best.o.x, best.o.y * PL + 0.3, best.o.z);
+    else sleep.g.position.set(best.x, best.o.y * PL + 0.5, best.z);
+  }
+  function los3(e, stop) {
+    if (!sleep || e.pointerId !== sleep.id) return;
+    if (!stop) beweeg(e);
+    const s = sleep; sleep = null; los.remove(s.g);
+    if (stop) return;
+    if (s.uitBak && !s.ver) return; // alleen getikt: blokje blijft gekozen
+    if (s.raakt) return raak(s.raakt);
+    const v = $('bak').getBoundingClientRect();
+    if (e.clientY > v.top && e.clientX > v.left && e.clientX < v.right) return; // teruggelegd
+    oeps(); missers++; zeg('Bijna! Probeer nog eens.'); toonSpook();
+  }
+  function raak(b) {
+    if (klaar || wissel) return;
+    open = open.filter(o => o !== b); zetNeer(b, stap + 1, true); klik(); missers = 0;
+    if (!open.some(o => gekozen && sleutel(o) === gekozen.dataset.s)) gekozen = null;
+    if (open.length) { toonSpook(); return telBak(); }
+    telBak(); leeg(spook); goed(); stap++; bewaar(set.id, stap); balk();
+    wissel = setTimeout(() => { wissel = 0; startStap(); }, 550);
+  }
+
+  // Draaien: vinger over het bouwwerk. Met een gekozen blokje: tik om het te plaatsen.
+  let draai = null;
+  doek.addEventListener('pointerdown', e => {
+    if (sleep || draai) return;
+    draai = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+    try { doek.setPointerCapture(e.pointerId); } catch {}
+  });
+  addEventListener('pointermove', e => {
+    beweeg(e);
+    if (draai && e.pointerId === draai.id) {
+      doel.yaw -= (e.clientX - draai.x) * 0.4; doel.pitch = Math.max(8, Math.min(75, doel.pitch + (e.clientY - draai.y) * 0.25));
+      draai.x = e.clientX; draai.y = e.clientY;
+    }
+  });
+  function eind(e, stop) {
+    if (draai && e.pointerId === draai.id) {
+      const tik = Math.hypot(e.clientX - draai.x0, e.clientY - draai.y0) < 10; draai = null;
+      if (tik && !stop && gekozen && !wissel) { const b = open.find(o => sleutel(o) === gekozen.dataset.s); if (b) { begin(e, b, false); sleep.hef = 0; } }
+    }
+    los3(e, stop);
+  }
+  addEventListener('pointerup', e => eind(e)); addEventListener('pointercancel', e => eind(e, true));
+  doek.addEventListener('wheel', e => { e.preventDefault(); doel.r = Math.max(3, Math.min(22, doel.r * (1 + e.deltaY * 0.001))); }, { passive: false });
+
+  // --- Klaar! ---
+  function maakKlaar() {
+    klaar = true; open = []; leeg(spook); $('bouwen').classList.add('klaar'); $('feest').hidden = false;
+    $('feest').querySelector('h2').textContent = set.klaar; balk(); maatDoek(); richtDoel(); vier();
+  }
+  function vier() {
+    dans = 0.0001; fanfare(); zeg(set.klaar);
+    if (rustig) return;
+    const kl = ['#e8312a', '#ffd21f', '#35ad4a', '#2f7bea', '#ff7fb5', '#ffffff'];
+    for (let i = 0; i < 60; i++) {
+      const s = document.createElement('i'); s.className = 'snipper';
+      s.style.cssText = `left:${Math.random() * 100}%;background:${kl[i % 6]};animation-delay:${Math.random() * 1.4}s;--dx:${Math.random() * 160 - 80}px;--r:${Math.random() * 1400 - 700}deg`;
+      document.body.append(s); s.addEventListener('animationend', () => s.remove());
+    }
+  }
+  function dansPas(dt) {
+    dans += dt;
+    const [a, b] = set.beweeg.stappen, hoe = set.beweeg.hoe, duur = hoe === 'spring' ? 4 : 6, t = Math.min(dans / duur, 1), v = { x: 0, y: 0 };
+    if (hoe === 'spring') v.y = Math.abs(Math.sin(t * Math.PI * 5)) * 1.8 * (1 - t * 0.4);
+    if (hoe === 'vlieg') v.y = (t < 0.15 ? Math.abs(Math.sin(t * 160)) * 0.08 : t < 0.5 ? ((t - 0.15) / 0.35) ** 2 * 30 : (1 - (t - 0.5) / 0.5) ** 2 * 30);
+    if (hoe === 'rij') v.x = Math.sin(t * Math.PI * 4) * 1.6 * (1 - t);
+    if (t >= 1) { v.x = v.y = 0; dans = 0; }
+    for (const g of vast.children) if (g.userData.stap >= a && g.userData.stap <= b) { g.userData.p = g.userData.p || g.position.clone(); g.position.set(g.userData.p.x + v.x, g.userData.p.y + v.y, g.userData.p.z); }
+    if (dans) doel.yaw += dt * 20;
+  }
+
+  // --- Tekenlus ---
+  function maatDoek() {
+    const w = veld.clientWidth, h = veld.clientHeight; if (!w || !h) return;
+    r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+  const kijkMaat = new ResizeObserver(maatDoek); kijkMaat.observe(veld);
+  let bladWacht; addEventListener('resize', () => { clearTimeout(bladWacht); bladWacht = setTimeout(() => { if (set && !klaar && !$('bouwen').hidden) tekenBlad(); }, 200); });
+  let vorige = 0;
+  function lus(nu) {
+    requestAnimationFrame(lus);
+    const dt = Math.min((nu - vorige) / 1000, 0.05); vorige = nu;
+    if (!set || $('bouwen').hidden) return;
+    const f = rustig ? 1 : 1 - Math.exp(-dt * 6);
+    zicht.mid.lerp(doel.mid, f); for (const k of ['r', 'yaw', 'pitch']) zicht[k] += (doel[k] - zicht[k]) * f;
+    for (let i = animaties.length; i--;) { const a = animaties[i]; a.t += dt; a.doe(Math.min(a.t / a.duur, 1)); if (a.t >= a.duur) animaties.splice(i, 1); }
+    if (dans && !rustig) dansPas(dt);
+    spookMat.opacity = rustig ? 0.5 : 0.42 + 0.22 * Math.sin(nu / 230);
+    richt(cam, zicht.mid, zicht.r, zicht.yaw, zicht.pitch);
+    r3.render(toneel, cam);
+  }
+  requestAnimationFrame(lus);
+
+  // --- Schermen, met de hash: #dino bouwt, #dino-boek toont het boekje ---
+  function kleurSet(el, s) { el.style.setProperty('--set', s.kleur); el.style.setProperty('--donker', s.donker); }
+  function laadSet(s) {
+    set = s; klaar = false; dans = 0; sleep = null; clearTimeout(wissel); wissel = 0; animaties.length = 0; leeg(vast); leeg(los);
+    $('bouwen').classList.remove('klaar'); $('feest').hidden = true;
+    stap = Math.max(0, Math.min(lees(s.id, 0) | 0, s.stappen.length));
+    for (let i = 0; i < stap; i++) for (const b of s.stappen[i].slice(1)) zetNeer(b, i + 1);
+    maatDoek(); startStap(); zicht.mid.copy(doel.mid); for (const k of ['r', 'yaw', 'pitch']) zicht[k] = doel[k];
+  }
+  function toonDozen() {
+    $('dozen').replaceChildren(...SETS.map(s => {
+      const k = document.createElement('button'), n = lees(s.id, 0); k.className = 'doos'; kleurSet(k, s);
+      k.innerHTML = '<span class="plaat"><img alt=""></span><span class="naam"><strong></strong><small></small></span>';
+      s.foto = s.foto || knip(s.stappen.flatMap(x => x.slice(1)), [], 900, 640, s.yaw - 6, 20, null, 0.86);
+      k.querySelector('img').src = s.foto; k.querySelector('strong').textContent = s.naam; k.querySelector('small').textContent = s.verhaal;
+      if (n > 0) { const b = document.createElement('span'); b.className = 'bezig'; b.textContent = n >= s.stappen.length ? 'Klaar!' : `Stap ${n + 1}`; k.append(b); }
+      k.addEventListener('click', () => { location.hash = s.id; });
+      return k;
+    }));
+  }
+  function toonBoek(s) {
+    $('boekNaam').textContent = s.naam;
+    const tel = new Map(); for (const b of s.stappen.flatMap(x => x.slice(1))) { const k = sleutel(b), o = tel.get(k); o ? o.n++ : tel.set(k, { b, n: 1 }); }
+    const deel = ({ b, n }, el) => { const f = document.createElement(el), i = new Image(), t = document.createElement('b'); i.src = blokPlaatje(b); i.alt = naam(b); t.textContent = n + '×'; f.append(i, t); return f; };
+    $('onderdelen').replaceChildren(...[...tel.values()].map(x => deel(x, 'figure')));
+    $('stappen').replaceChildren(...s.stappen.map(([tekst, ...bl], i) => {
+      const li = document.createElement('li'), nr = document.createElement('b'), im = new Image(), p = document.createElement('p'), d = document.createElement('div');
+      nr.textContent = i + 1; im.src = stapPlaatje(s, i, 480, 360); im.alt = ''; p.textContent = tekst; d.className = 'nodig';
+      const m = new Map(); for (const b of bl) { const k = sleutel(b), o = m.get(k); o ? o.n++ : m.set(k, { b, n: 1 }); }
+      d.append(...[...m.values()].map(x => deel(x, 'span'))); li.append(nr, im, p, d); return li;
+    }));
+  }
+  function route() {
+    const [id, deel] = location.hash.slice(1).split('-'), s = SETS.find(x => x.id === id);
+    $('thuis').hidden = !!s; $('boek').hidden = !(s && deel); $('bouwen').hidden = !s || !!deel;
+    if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
+    if (sleep) { los.remove(sleep.g); sleep = null; }
+    scrollTo(0, 0);
+    if (!s) { clearTimeout(wissel); wissel = 0; set = null; return toonDozen(); }
+    kleurSet($(deel ? 'boek' : 'bouwen'), s); deel ? toonBoek(s) : laadSet(s);
+  }
+  addEventListener('hashchange', route);
+
+  $('naarHuis').onclick = $('andere').onclick = () => { location.hash = ''; };
+  $('naarBoek').onclick = () => { location.hash = set.id + '-boek'; };
+  $('boekDicht').onclick = () => { location.hash = location.hash.slice(1).split('-')[0]; };
+  $('nogEens').onclick = () => { if (!dans || rustig) vier(); };
+  $('opnieuw').onclick = () => { bewaar(set.id, 0); laadSet(set); };
+  $('terug').onclick = () => { if (!wissel && stap > 0) { bewaar(set.id, stap - 1); const { yaw, pitch } = zicht; laadSet(set); zicht.yaw = yaw; zicht.pitch = pitch; } };
+  const knopStand = () => { $('stem').setAttribute('aria-pressed', stemAan); $('hulp').setAttribute('aria-pressed', hulpAan); };
+  $('stem').onclick = () => { stemAan = !stemAan; bewaar('stem', stemAan); knopStand(); zeg(klaar ? set.klaar : set.stappen[stap][0]); };
+  $('hulp').onclick = () => { hulpAan = !hulpAan; bewaar('hulp', hulpAan); knopStand(); missers = 0; toonSpook(); };
+  $('blad').onclick = () => { if (set && !klaar) zeg(set.stappen[stap][0]); };
+  $('afdruk').hidden = window.self !== window.top; $('afdruk').onclick = () => window.print();
+  knopStand(); route();
+
+  // Alleen voor de test: waar op het scherm moet het volgende blokje heen?
+  window.TESTPLEK = () => {
+    const b = open[0]; if (!b || wissel) return null;
+    const m = maat(b.t), v = doek.getBoundingClientRect(), p = new T.Vector3(b.x + m.w / 2, (b.y + m.h / 2) * PL, b.z + m.d / 2).project(cam);
+    return { s: sleutel(b), x: v.left + ((p.x + 1) / 2) * v.width, y: v.top + ((1 - p.y) / 2) * v.height, stap, rust: Math.abs(zicht.r - doel.r) + zicht.mid.distanceTo(doel.mid) + Math.abs(zicht.yaw - doel.yaw) < 0.3 };
+  };
+}

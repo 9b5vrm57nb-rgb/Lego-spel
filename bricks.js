@@ -1,0 +1,168 @@
+// Maakt 3D-blokjes (three.js) en plaatjes daarvan voor de handleiding.
+(function () {
+  const T = THREE, { maat, noppen } = BOUW;
+  const PL = 0.4; // hoogte van een plaatje; een nop is 1 breed
+  const KLEUR = {
+    wit: '#ffffff', geel: '#ffd21f', oranje: '#ff8a1f', rood: '#e8312a', roze: '#ff7fb5', paars: '#8b4fd6', lila: '#c9a4f5',
+    blauw: '#2f7bea', lichtblauw: '#9fdcff', mint: '#a8ebc9', lime: '#a5dc3c', groen: '#35ad4a', donkergroen: '#1c7a37',
+    bruin: '#a5683a', huid: '#ffcf9f', grijs: '#c3c9d3', donkergrijs: '#6d7686',
+  };
+
+  // --- Vormen: losse driehoeken samenvoegen tot 1 geometrie ---
+  function voegSamen(lijst) {
+    const pos = [], nor = [];
+    for (const g0 of lijst) {
+      const g = g0.index ? g0.toNonIndexed() : g0;
+      for (const v of g.attributes.position.array) pos.push(v);
+      for (const v of g.attributes.normal.array) nor.push(v);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    return g;
+  }
+  const cil = (r1, r2, h, x, y, z, n = 20) => new T.CylinderGeometry(r1, r2, h, n).translate(x, y + h / 2, z);
+  const cache = {};
+  function vorm(t) {
+    if (cache[t]) return cache[t];
+    const m = maat(t), H = m.h * PL, g = 0.02, w = m.w - 2 * g, d = m.d - 2 * g, cx = m.w / 2, cz = m.d / 2;
+    const lijf = [], wiel = [], velg = [];
+    if (m.soort === 'blok') lijf.push(new T.BoxGeometry(w, H - 0.015, d).translate(cx, H / 2, cz));
+    if (m.soort === 'rond') lijf.push(cil(cx - g, cx - g, H - 0.015, cx, 0, cz, 32));
+    if (m.soort === 'kegel') {
+      const boven = m.w === 4 ? 1.42 : cx * 0.3;
+      lijf.push(cil(cx - g, cx - g, 0.18, cx, 0, cz, 32), cil(boven, cx - g, H - 0.18, cx, 0.18, cz, 32));
+    }
+    if (m.soort === 'bol') lijf.push(new T.SphereGeometry(cx - g, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, H / (cx - g), 1).translate(cx, 0, cz));
+    if (m.soort === 'schuin') {
+      const s = new T.Shape();
+      const p = m.kant > 0 ? [[g, 0], [m.w - g, 0], [m.w - g, 0.2], [1, H], [g, H]] : [[g, 0], [m.w - g, 0], [m.w - g, H], [m.w - 1, H], [g, 0.2]];
+      p.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+      lijf.push(new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, g));
+    }
+    if (m.soort === 'wiel') {
+      lijf.push(new T.BoxGeometry(w, H - 0.6, d).translate(cx, 0.6 + (H - 0.6) / 2, cz));
+      for (const z of [-0.42, m.d + 0.42]) {
+        wiel.push(new T.CylinderGeometry(0.98, 0.98, 0.78, 28).rotateX(Math.PI / 2).translate(cx, 0.98, z));
+        velg.push(new T.CylinderGeometry(0.52, 0.52, 0.86, 20).rotateX(Math.PI / 2).translate(cx, 0.98, z));
+      }
+    }
+    for (const [x, z] of noppen(t)) lijf.push(cil(0.3, 0.3, 0.19, x + 0.5, H - 0.01, z + 0.5));
+    const v = { lijf: voegSamen(lijf) };
+    if (wiel.length) { v.wiel = voegSamen(wiel); v.velg = voegSamen(velg); }
+    v.rand = new T.EdgesGeometry(v.lijf, 32);
+    return (cache[t] = v);
+  }
+
+  // --- Prints: getekend op een doorzichtig vlak voor het blokje ---
+  function hartPad(c, x, y, s) {
+    c.beginPath(); c.moveTo(x, y + s * 0.9);
+    c.bezierCurveTo(x - s * 1.6, y - s * 0.1, x - s * 0.8, y - s * 1.1, x, y - s * 0.35);
+    c.bezierCurveTo(x + s * 0.8, y - s * 1.1, x + s * 1.6, y - s * 0.1, x, y + s * 0.9);
+  }
+  const rondje = (c, x, y, r, k) => { c.fillStyle = k; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const TEKEN = {
+    oog(c, w, h) { const r = h * 0.4; rondje(c, w / 2, h / 2, r * 1.02, '#1d1d28'); rondje(c, w / 2, h / 2, r * 0.9, '#fff'); rondje(c, w / 2, h / 2, r * 0.58, '#1d1d28'); rondje(c, w / 2 + r * 0.2, h / 2 - r * 0.22, r * 0.2, '#fff'); },
+    gezicht(c, w, h) {
+      for (const x of [0.3, 0.7]) { rondje(c, w * x, h * 0.4, h * 0.13, '#1d1d28'); rondje(c, w * x + h * 0.04, h * 0.35, h * 0.045, '#fff'); }
+      for (const x of [0.16, 0.84]) rondje(c, w * x, h * 0.64, h * 0.09, 'rgba(255,80,110,.55)');
+      c.strokeStyle = '#1d1d28'; c.lineWidth = h * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, h * 0.52, h * 0.24, 0.35, Math.PI - 0.35); c.stroke();
+    },
+    hart(c, w, h) { c.fillStyle = '#fff'; hartPad(c, w / 2, h / 2, h * 0.42); c.fill(); c.fillStyle = '#e8312a'; hartPad(c, w / 2, h / 2, h * 0.32); c.fill(); },
+    ster(c, w, h) { c.fillStyle = '#ffb800'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = h * (i % 2 ? 0.2 : 0.46); c.lineTo(w / 2 + r * Math.cos(a), h * 0.53 + r * Math.sin(a)); } c.fill(); },
+    raam(c, w, h) { rondje(c, w / 2, h / 2, h * 0.46, '#ffd21f'); rondje(c, w / 2, h / 2, h * 0.35, '#c9f0ff'); c.strokeStyle = '#fff'; c.lineWidth = h * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, h / 2, h * 0.23, 3.4, 4.6); c.stroke(); },
+    venster(c, w, h) { for (const x of [0.3, 0.7]) { c.fillStyle = '#6b3fb0'; c.beginPath(); c.arc(w * x, h * 0.42, h * 0.28, Math.PI, 0); c.lineTo(w * x + h * 0.28, h * 0.9); c.lineTo(w * x - h * 0.28, h * 0.9); c.fill(); c.fillStyle = '#ffe680'; c.beginPath(); c.arc(w * x, h * 0.42, h * 0.18, Math.PI, 0); c.lineTo(w * x + h * 0.18, h * 0.82); c.lineTo(w * x - h * 0.18, h * 0.82); c.fill(); } },
+    lamp(c, w, h) { rondje(c, w / 2, h / 2, h * 0.38, '#fff'); rondje(c, w / 2, h / 2, h * 0.3, '#ffd21f'); },
+  };
+  const prints = {};
+  function printMat(naam, w, h) {
+    const k = naam + w;
+    if (!prints[k]) {
+      const cv = document.createElement('canvas'); cv.width = Math.round(w * 128); cv.height = Math.round(h * 128);
+      TEKEN[naam](cv.getContext('2d'), cv.width, cv.height);
+      const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+      prints[k] = new T.MeshBasicMaterial({ map: tx, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
+    }
+    return prints[k];
+  }
+
+  const mats = {};
+  const verf = c => mats[c] || (mats[c] = new T.MeshStandardMaterial({ color: KLEUR[c], roughness: 0.38, transparent: c === 'lichtblauw', opacity: c === 'lichtblauw' ? 0.72 : 1 }));
+  const lijnMat = new T.LineBasicMaterial({ color: '#1a1430', transparent: true, opacity: 0.38 });
+  const rubber = new T.MeshStandardMaterial({ color: '#2b2f3a', roughness: 0.8 });
+  const omtrekMat = new T.MeshBasicMaterial({ color: '#ff1f6b', side: T.DoubleSide, depthWrite: false });
+
+  function maak(b) {
+    const v = vorm(b.t), m = maat(b.t), g = new T.Group();
+    const schaduw = o => { o.castShadow = o.receiveShadow = true; g.add(o); };
+    schaduw(new T.Mesh(v.lijf, verf(b.c)));
+    if (v.wiel) { schaduw(new T.Mesh(v.wiel, rubber)); schaduw(new T.Mesh(v.velg, verf('geel'))); }
+    g.add(new T.LineSegments(v.rand, lijnMat));
+    if (b.p) {
+      const H = m.h * PL, len = b.f === 'x' ? m.d : m.w;
+      const p = new T.Mesh(new T.PlaneGeometry(len - 0.06, H - 0.06), printMat(b.p, len, H));
+      if (b.f === 'x') { p.rotation.y = Math.PI / 2; p.position.set(m.w - 0.01, H / 2, m.d / 2); } else p.position.set(m.w / 2, H / 2, m.d - 0.01);
+      g.add(p);
+    }
+    return g;
+  }
+  const plaats = (g, b) => (g.position.set(b.x, b.y * PL, b.z), g);
+
+  // Roze rand rond een nieuw blokje, zoals in een echte handleiding.
+  // Wordt na de oude en voor de nieuwe blokjes getekend: zo blijft alleen de rand zichtbaar.
+  function omtrek(b) {
+    const m = maat(b.t), H = m.h * PL, dik = 0.13, o = new T.Mesh(vorm(b.t).lijf, omtrekMat);
+    const sx = (m.w + 2 * dik) / m.w, sy = (H + 2 * dik) / H, sz = (m.d + 2 * dik) / m.d;
+    o.scale.set(sx, sy, sz); o.position.set(b.x - dik, b.y * PL - dik, b.z - dik);
+    const g = new T.Group(); g.renderOrder = 1; g.add(o); return g;
+  }
+
+  function licht(scene, schaduw) {
+    scene.add(new T.HemisphereLight('#ffffff', '#b9b2d6', 2.1));
+    const z = new T.DirectionalLight('#fff6e6', 2.3); z.position.set(13, 26, 19); z.target.position.set(8, 0, 4);
+    if (schaduw) {
+      z.castShadow = true; z.shadow.mapSize.set(2048, 2048); z.shadow.bias = -0.0006; z.shadow.normalBias = 0.03;
+      Object.assign(z.shadow.camera, { left: -16, right: 16, top: 18, bottom: -14, near: 1, far: 70 });
+    }
+    scene.add(z, z.target);
+  }
+
+  // Bol rond een lijst blokjes, om de camera op te richten.
+  function kader(blokken) {
+    const doos = new T.Box3();
+    for (const b of blokken) { const m = maat(b.t); doos.expandByPoint(new T.Vector3(b.x, b.y * PL, b.z)); doos.expandByPoint(new T.Vector3(b.x + m.w, (b.y + m.h) * PL + 0.2, b.z + m.d)); }
+    const s = doos.getBoundingSphere(new T.Sphere());
+    return { mid: s.center, r: s.radius };
+  }
+  function richt(cam, mid, r, yaw, pitch) {
+    const half = T.MathUtils.degToRad(cam.fov / 2), smal = Math.min(half, Math.atan(Math.tan(half) * cam.aspect));
+    const a = r / Math.sin(smal), y = T.MathUtils.degToRad(yaw), p = T.MathUtils.degToRad(pitch);
+    cam.position.set(mid.x + a * Math.sin(y) * Math.cos(p), mid.y + a * Math.sin(p), mid.z + a * Math.cos(y) * Math.cos(p));
+    cam.lookAt(mid); cam.updateMatrixWorld();
+  }
+
+  // --- Fototoestel: 1 kleine renderer die plaatjes maakt ---
+  let foto, fotoCam;
+  function knip(blokken, nieuw, w, h, yaw, pitch = 30, alles, ruim = 1) {
+    if (!foto) {
+      foto = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      fotoCam = new T.PerspectiveCamera(22, 1, 1, 400);
+    }
+    foto.setSize(w, h, false); fotoCam.aspect = w / h; fotoCam.updateProjectionMatrix();
+    const sc = new T.Scene(); licht(sc);
+    for (const b of blokken) sc.add(plaats(maak(b), b));
+    for (const b of nieuw) { const g = plaats(maak(b), b); g.renderOrder = 2; sc.add(omtrek(b), g); }
+    const k = kader(alles || blokken.concat(nieuw));
+    richt(fotoCam, k.mid, k.r * ruim, yaw, pitch);
+    foto.render(sc, fotoCam);
+    return foto.domElement.toDataURL('image/png');
+  }
+  const sleutel = b => [b.t, b.c, b.p || ''].join('|');
+  const los = {};
+  function blokPlaatje(b) {
+    const k = sleutel(b);
+    return los[k] || (los[k] = knip([{ ...b, x: 0, y: 0, z: 0 }], [], 240, 180, b.f === 'x' ? 52 : 32, 32));
+  }
+
+  window.BLOK = { PL, KLEUR, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel };
+})();

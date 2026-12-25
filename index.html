@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<title>Bouw maar!</title>
+<meta name="claude:search" content="Bouwspel met blokjes voor kleuters, in het Nederlands. Kies een van vijf bouwsets (dino, raket, eenhoorn, ijskar, kasteel), volg de handleiding met plaatjes stap voor stap en sleep de juiste 3D-blokjes op hun plek. Kleurrijk speelgoedspel met voorleesstem en een bouwboekje per set.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="thuis">
+  <header><h1>Bouw maar!</h1><p>Kies een doos en bouw mee.</p></header>
+  <div id="dozen"></div>
+</main>
+
+<main id="bouwen" hidden>
+  <nav class="balk">
+    <button id="naarHuis" class="rond" aria-label="Terug naar de dozen"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></button>
+    <div id="voortgang" role="progressbar" aria-label="Voortgang" aria-valuemin="0"><i></i></div>
+    <button id="hulp" class="rond" aria-label="Toon waar het blokje moet"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1 .9 1.7h5.4c0-.7.3-1.2.9-1.7A6 6 0 0 0 12 3z"/></svg></button>
+    <button id="stem" class="rond" aria-label="Voorlezen"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="golf" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button id="naarBoek" class="rond" aria-label="Bekijk het hele bouwboekje"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg></button>
+  </nav>
+  <section id="blad" aria-live="polite">
+    <b id="stapNr"></b>
+    <img id="stapPlaat" alt="">
+    <p id="stapTekst"></p>
+  </section>
+  <section id="veld">
+    <canvas id="doek" aria-label="Jouw bouwwerk. Sleep over het scherm om te draaien."></canvas>
+    <button id="terug" class="rond" aria-label="Vorige stap"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+    <div id="feest" hidden><h2></h2><div><button id="nogEens" class="knop">Nog eens!</button><button id="opnieuw" class="knop">Opnieuw bouwen</button><button id="andere" class="knop">Andere doos</button></div></div>
+  </section>
+  <section id="bak" aria-label="Blokjes"></section>
+</main>
+
+<main id="boek" hidden>
+  <nav class="balk"><button id="boekDicht" class="rond" aria-label="Sluit het boekje"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><h1 id="boekNaam"></h1><button id="afdruk" class="knop" hidden>Afdrukken</button></nav>
+  <h2>Deze blokjes heb je nodig</h2>
+  <div id="onderdelen"></div>
+  <h2>Zo bouw je het</h2>
+  <ol id="stappen"></ol>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="sets.js"></script>
+<script src="bricks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
