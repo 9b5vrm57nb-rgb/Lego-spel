@@ -1,11 +1,28 @@
 {
-  const { SETS, maat } = BOUW, { PL, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel } = BLOK, T = THREE;
+  const { SETS, PRIJZEN, maat } = BOUW, { dansStand, sticker, PL, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel } = BLOK, T = THREE;
   const $ = id => document.getElementById(id);
   const rustig = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // --- Bewaren op dit toestel ---
   const lees = (k, d) => { try { const v = JSON.parse(localStorage.getItem('bouw.' + k)); return v ?? d; } catch { return d; } };
   const bewaar = (k, v) => { try { localStorage.setItem('bouw.' + k, JSON.stringify(v)); } catch {} };
+
+  // --- Verzameling: welke sets zijn ooit afgewerkt, in volgorde ---
+  // Opnieuw bouwen neemt een sticker nooit weg.
+  let klaarLijst = lees('klaar', null);
+  if (!Array.isArray(klaarLijst)) {
+    // Eerste keer: de eerste tien sets waren vroeger korter. Wie ze toen afwerkte, krijgt ook een sticker.
+    const vroeger = { dino: 32, raket: 29, eenhoorn: 33, ijskar: 31, kasteel: 30, brandweer: 30, boot: 29, poes: 27, robot: 27, taart: 27 };
+    klaarLijst = SETS.filter(s => lees(s.id, 0) >= (vroeger[s.id] || s.stappen.length)).map(s => s.id);
+    bewaar('klaar', klaarLijst);
+  }
+  klaarLijst = klaarLijst.filter((id, i, a) => SETS.some(s => s.id === id) && a.indexOf(id) === i);
+  const stickers = {};
+  function stickerVan(s, heb) {
+    const [a, b] = s.sticker || s.beweeg.stappen;
+    return stickers[s.id + heb] || (stickers[s.id + heb] = sticker(s.stappen.slice(a - 1, b).flatMap(x => x.slice(1)), s.yaw - 6, heb));
+  }
+  const prijsVan = (p, heb) => stickers['prijs' + p.bij + heb] || (stickers['prijs' + p.bij + heb] = sticker(p.blokken, 24, heb));
 
   // --- Geluid en stem ---
   let ac;
@@ -218,12 +235,18 @@
   doek.addEventListener('wheel', e => { e.preventDefault(); doel.r = Math.max(3, Math.min(22, doel.r * (1 + e.deltaY * 0.001))); }, { passive: false });
 
   // --- Klaar! ---
+  let extraZin = '';
   function maakKlaar() {
     klaar = true; open = []; leeg(spook); $('bouwen').classList.add('klaar'); $('feest').hidden = false;
-    $('feest').querySelector('h2').textContent = set.klaar; balk(); maatDoek(); richtDoel(); vier();
+    $('feest').querySelector('h2').textContent = set.klaar; balk();
+    const nieuw = !klaarLijst.includes(set.id); if (nieuw) { klaarLijst.push(set.id); bewaar('klaar', klaarLijst); }
+    const prijs = nieuw && PRIJZEN.find(p => p.bij === klaarLijst.length), bel = $('beloning'), [im, im2] = bel.querySelectorAll('img');
+    bel.hidden = false; bel.querySelector('span').textContent = prijs ? 'Twee nieuwe stickers!' : nieuw ? 'Nieuwe sticker!' : 'Jouw sticker';
+    im.src = stickerVan(set, true); im2.hidden = !prijs; if (prijs) im2.src = prijsVan(prijs, true);
+    extraZin = prijs ? ' Je krijgt ook een speciale sticker: ' + prijs.naam + '!' : nieuw ? ' Je hebt een nieuwe sticker!' : ''; maatDoek(); richtDoel(); vier();
   }
   function vier() {
-    dans = 0.0001; fanfare(); zeg(set.klaar);
+    dans = 0.0001; fanfare(); zeg(set.klaar + extraZin); extraZin = '';
     if (rustig) return;
     const kl = ['#e8312a', '#ffd21f', '#35ad4a', '#2f7bea', '#ff7fb5', '#ffffff'];
     for (let i = 0; i < 60; i++) {
@@ -234,11 +257,7 @@
   }
   function dansPas(dt) {
     dans += dt;
-    const [a, b] = set.beweeg.stappen, hoe = set.beweeg.hoe, duur = hoe === 'spring' ? 4 : 6, t = Math.min(dans / duur, 1), v = { x: 0, y: 0 };
-    if (hoe === 'spring') v.y = Math.abs(Math.sin(t * Math.PI * 5)) * 1.8 * (1 - t * 0.4);
-    if (hoe === 'vlieg') v.y = (t < 0.15 ? Math.abs(Math.sin(t * 160)) * 0.08 : t < 0.5 ? ((t - 0.15) / 0.35) ** 2 * 30 : (1 - (t - 0.5) / 0.5) ** 2 * 30);
-    if (hoe === 'rij') v.x = Math.sin(t * Math.PI * 4) * 1.6 * (1 - t);
-    if (t >= 1) { v.x = v.y = 0; dans = 0; }
+    const [a, b] = set.beweeg.stappen, v = dansStand(set.beweeg.hoe, dans); if (v.klaar) dans = 0;
     for (const g of vast.children) if (g.userData.stap >= a && g.userData.stap <= b) { g.userData.p = g.userData.p || g.position.clone(); g.position.set(g.userData.p.x + v.x, g.userData.p.y + v.y, g.userData.p.z); }
     if (dans) doel.yaw += dt * 20;
   }
@@ -269,7 +288,7 @@
   function kleurSet(el, s) { el.style.setProperty('--set', s.kleur); el.style.setProperty('--donker', s.donker); }
   function laadSet(s) {
     set = s; klaar = false; dans = 0; sleep = null; clearTimeout(wissel); wissel = 0; animaties.length = 0; leeg(vast); leeg(los);
-    $('bouwen').classList.remove('klaar'); $('feest').hidden = true;
+    $('bouwen').classList.remove('klaar'); $('feest').hidden = $('beloning').hidden = true;
     stap = Math.max(0, Math.min(lees(s.id, 0) | 0, s.stappen.length));
     for (let i = 0; i < stap; i++) for (const b of s.stappen[i].slice(1)) zetNeer(b, i + 1);
     maatDoek(); startStap(); zicht.mid.copy(doel.mid); for (const k of ['r', 'yaw', 'pitch']) zicht[k] = doel[k];
@@ -277,6 +296,7 @@
   // Teken een doos pas als ze bijna in beeld is: zo opent het beginscherm vlot, ook met veel sets.
   const kijkDoos = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { kijkDoos.unobserve(e.target); e.target.tekenDoos(); } }, { rootMargin: '500px' });
   function toonDozen() {
+    $('tel').textContent = klaarLijst.length + '/' + SETS.length;
     kijkDoos.disconnect();
     $('dozen').replaceChildren(...SETS.map(s => {
       const k = document.createElement('button'), n = lees(s.id, 0); k.className = 'doos'; kleurSet(k, s);
@@ -301,13 +321,31 @@
       d.append(...[...m.values()].map(x => deel(x, 'span'))); li.append(nr, im, p, d); return li;
     }));
   }
+  // Teken iets pas als het bijna in beeld is.
+  function toonStickers() {
+    kijkDoos.disconnect();
+    const n = klaarLijst.length, volgende = PRIJZEN.find(p => p.bij > n);
+    $('stand').textContent = `Je hebt ${n} van de ${SETS.length} stickers.` + (volgende ? ` Nog ${volgende.bij - n} voor een speciale sticker!` : ' Je hebt ze allemaal!');
+    const plek = (heb, naam, teken, tik) => {
+      const k = document.createElement('button'), im = new Image(), t = document.createElement('span');
+      k.className = 'plek' + (heb ? ' heb' : ''); im.alt = ''; t.textContent = naam; k.append(im, t);
+      k.tekenDoos = () => { im.src = teken(); };
+      k.addEventListener('click', () => { if (!heb) return tik(); k.classList.remove('wiebel'); void k.offsetWidth; k.classList.add('wiebel'); goed(); zeg(naam); });
+      return k;
+    };
+    $('plakken').replaceChildren(...SETS.map(s => { const heb = klaarLijst.includes(s.id); return plek(heb, s.naam, () => stickerVan(s, heb), () => { location.hash = s.id; }); }));
+    $('prijzen').replaceChildren(...PRIJZEN.map(p => { const heb = n >= p.bij; return plek(heb, heb ? p.naam : p.bij + ' sets', () => prijsVan(p, heb), () => zeg(`Bouw ${p.bij} sets voor deze sticker.`)); }));
+    for (const k of document.querySelectorAll('.plek')) kijkDoos.observe(k);
+  }
   function route() {
     const [id, deel] = location.hash.slice(1).split('-'), s = SETS.find(x => x.id === id);
-    $('thuis').hidden = !!s; $('boek').hidden = !(s && deel); $('bouwen').hidden = !s || !!deel;
+    const dorp = id === 'dorp', boekje = id === 'stickers';
+    $('dorp').hidden = !dorp; $('stickers').hidden = !boekje; DORP.dicht();
+    $('thuis').hidden = !!s || dorp || boekje; $('boek').hidden = !(s && deel); $('bouwen').hidden = !s || !!deel;
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
     if (sleep) { los.remove(sleep.g); sleep = null; }
     scrollTo(0, 0);
-    if (!s) { clearTimeout(wissel); wissel = 0; set = null; return toonDozen(); }
+    if (!s) { clearTimeout(wissel); wissel = 0; set = null; if (dorp) return DORP.open(klaarLijst, { zeg, goed, rustig }); return boekje ? toonStickers() : toonDozen(); }
     kleurSet($(deel ? 'boek' : 'bouwen'), s); deel ? toonBoek(s) : laadSet(s);
   }
   addEventListener('hashchange', route);
@@ -315,7 +353,7 @@
   // Vernieuwen: haal elk bestand opnieuw op, voorbij het geheugen van de browser, en herlaad dan.
   $('vernieuw').onclick = async () => {
     const k = $('vernieuw'), tekst = k.querySelector('span'), balkje = k.querySelector('i');
-    const alles = ['index.html', 'style.css', 'sets.js', 'bricks.js', 'app.js', location.pathname]; let n = 0;
+    const alles = ['index.html', 'style.css', 'sets.js', 'bricks.js', 'dorp.js', 'app.js', location.pathname]; let n = 0;
     k.disabled = true; tekst.textContent = 'Even wachten...';
     const klaarMet = await Promise.all(alles.map(async f => {
       let ok = false; try { ok = (await fetch(f, { cache: 'reload' })).ok; } catch {}
@@ -325,6 +363,8 @@
     tekst.textContent = 'Geen internet. Probeer straks nog eens.'; balkje.style.transform = ''; k.disabled = false;
   };
   $('naarHuis').onclick = $('andere').onclick = () => { location.hash = ''; };
+  const ga = (h, ...k) => k.forEach(i => { $(i).onclick = () => { location.hash = h; }; });
+  ga('dorp', 'naarDorp', 'feestDorp', 'stickersDorp'); ga('stickers', 'naarStickers', 'beloning', 'dorpStickers'); ga('', 'dorpUit', 'stickersUit');
   $('naarBoek').onclick = () => { location.hash = set.id + '-boek'; };
   $('boekDicht').onclick = () => { location.hash = location.hash.slice(1).split('-')[0]; };
   $('nogEens').onclick = () => { if (!dans || rustig) vier(); };

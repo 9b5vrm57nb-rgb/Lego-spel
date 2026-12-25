@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Bouw maar!</title>
-<meta name="claude:search" content="Bouwspel met blokjes voor kleuters, in het Nederlands. Kies een van vijfentwintig bouwsets (zoals dino, raket, eenhoorn, kasteel, trein, zeemeermin, helikopter, draak, sneeuwpop), volg de handleiding met plaatjes stap voor stap en sleep de juiste 3D-blokjes op hun plek. Kleurrijk speelgoedspel met voorleesstem en een bouwboekje per set.">
+<meta name="claude:search" content="Bouwspel met blokjes voor kleuters, in het Nederlands. Kies een van vijfentwintig bouwsets (zoals dino, raket, eenhoorn, kasteel, trein, zeemeermin, helikopter, draak, sneeuwpop), volg de handleiding met plaatjes stap voor stap en sleep de juiste 3D-blokjes op hun plek. Kleurrijk speelgoedspel met voorleesstem, een stickerboek en een eigen dorp dat groeit.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,6 +12,10 @@
 <main id="thuis">
   <button id="vernieuw"><i></i><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span>Vernieuwen</span></button>
   <header><h1>Bouw maar!</h1><p>Kies een doos en bouw mee.</p></header>
+  <div class="verzamel">
+    <button id="naarDorp"><svg viewBox="0 0 24 24"><path d="M2.5 11.5 8 6.5l5.5 5M4.5 10.5V20h7v-9M11.5 20H20v-9.5M13 11l3.7-3.5 4.800 4M7 20v-4h2v4M15 14h2"/></svg><span>Mijn dorp</span></button>
+    <button id="naarStickers"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.600 6.100.8-4.5 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100L3.200 9.400l6.100-.8z"/></svg><span>Stickerboek</span><b id="tel"></b></button>
+  </div>
   <div id="dozen"></div>
 </main>
 
@@ -31,9 +35,25 @@
   <section id="veld">
     <canvas id="doek" aria-label="Jouw bouwwerk. Sleep over het scherm om te draaien."></canvas>
     <button id="terug" class="rond" aria-label="Vorige stap"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
-    <div id="feest" hidden><h2></h2><div><button id="nogEens" class="knop">Nog eens!</button><button id="opnieuw" class="knop">Opnieuw bouwen</button><button id="andere" class="knop">Andere doos</button></div></div>
+    <button id="beloning" hidden><span></span><img alt=""><img alt="" hidden></button>
+    <div id="feest" hidden><h2></h2><div><button id="nogEens" class="knop">Nog eens!</button><button id="feestDorp" class="knop">Mijn dorp</button><button id="opnieuw" class="knop">Opnieuw bouwen</button><button id="andere" class="knop">Andere doos</button></div></div>
   </section>
   <section id="bak" aria-label="Blokjes"></section>
+</main>
+
+<main id="dorp" hidden>
+  <canvas id="dorpDoek" aria-label="Jouw dorp. Sleep om rond te kijken, tik op een bouwwerk."></canvas>
+  <nav class="balk"><button id="dorpUit" class="rond" aria-label="Terug naar de dozen"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></button><h1>Mijn dorp</h1><button id="dorpStickers" class="rond" aria-label="Stickerboek"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg></button></nav>
+  <div class="zoom"><button id="groter" class="rond" aria-label="Dichterbij"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="kleiner" class="rond" aria-label="Verder weg"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+  <div id="bord" aria-live="polite"><strong></strong><button class="knop"></button></div>
+</main>
+
+<main id="stickers" hidden>
+  <nav class="balk"><button id="stickersUit" class="rond" aria-label="Terug naar de dozen"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></button><h1>Stickerboek</h1><button id="stickersDorp" class="knop">Mijn dorp</button></nav>
+  <p id="stand"></p>
+  <div id="plakken" class="vel"></div>
+  <h2>Speciale stickers</h2>
+  <div id="prijzen" class="vel"></div>
 </main>
 
 <main id="boek" hidden>
@@ -46,6 +66,7 @@
 <script src="vendor/three.min.js"></script>
 <script src="sets.js"></script>
 <script src="bricks.js"></script>
+<script src="dorp.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

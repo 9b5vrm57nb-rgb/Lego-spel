@@ -5,6 +5,7 @@
 // Vormen (breedte x diepte):
 //   '4x2' blokje   'p4x2' plat plaatje   's2x4+x' schuin blokje dat afloopt naar +x of -x
 //   'r2' rond blokje   'q1' rond plaatje   'c2' kegel   'k2' hoge kegel   'd2' bolletje   'w2x4' wielen
+// Per set: beweeg = welke stappen op het einde bewegen; sticker = welke stappen op de sticker staan (anders die van beweeg).
 // extra: { p: print, f: kant van de print ('x' of 'z') }
 //
 // Voeg bij een bestaande set nieuwe stappen altijd achteraan toe: de voortgang wordt per stapnummer bewaard.
@@ -214,6 +215,7 @@
       id: 'kasteel', naam: 'Kasteel Kiekeboe', kleur: '#3b9dff', donker: '#0a3d78', yaw: 20,
       verhaal: 'In dit kasteel wonen een prinses en haar draakje.',
       klaar: 'Hoera! Het is feest in het kasteel!',
+      sticker: [2, 19],
       beweeg: { stappen: [22, 30], hoe: 'spring' },
       stappen: [
         ['Leg het gras neer.', B('p16x8', 'lime', 0, 0, 0)],
@@ -455,6 +457,7 @@
       id: 'taart', naam: 'Taart Hiep Hoi', kleur: '#3fb55b', donker: '#0c4a20', yaw: 22,
       verhaal: 'Hiep hiep hoera! Beer en Konijn vieren feest.',
       klaar: 'Hiep hiep hoera! Blaas de kaarsjes maar uit!',
+      sticker: [2, 17],
       beweeg: { stappen: [18, 23], hoe: 'spring' },
       stappen: [
         ['Leg het tafelkleed neer.', B('p16x8', 'mint', 0, 0, 0)],
@@ -602,6 +605,7 @@
       id: 'boerderij', naam: 'Boerderij Boe', kleur: '#49a6e9', donker: '#0d3c61', yaw: 22,
       verhaal: 'Boe, knor en piep! Wie woont er op de boerderij?',
       klaar: 'Boe! Knor! Alle dieren dansen!',
+      sticker: [2, 19],
       beweeg: { stappen: [25, 37], hoe: 'spring' },
       stappen: [
         ['Leg het gras neer.', B('p16x8', 'lime', 0, 0, 0)],
@@ -702,6 +706,7 @@
       id: 'speeltuin', naam: 'Speeltuin Joepie', kleur: '#c04bd6', donker: '#4a0f57', yaw: 22,
       verhaal: 'Wie gaat er mee van de glijbaan?',
       klaar: 'Joepie! Iedereen gaat op en neer!',
+      sticker: [2, 16],
       beweeg: { stappen: [24, 28], hoe: 'spring' },
       stappen: [
         ['Leg het gras neer.', B('p16x8', 'lime', 0, 0, 0)],
@@ -1099,6 +1104,7 @@
       id: 'kabouter', naam: 'Kabouterhuis', kleur: '#7cb518', donker: '#2f4a00', yaw: 22,
       verhaal: 'In deze paddenstoel wonen Puk en Pluk.',
       klaar: 'Hopla! Puk en Pluk dansen in het bos!',
+      sticker: [2, 18],
       beweeg: { stappen: [19, 24], hoe: 'spring' },
       stappen: [
         ['Leg het mos neer.', B('p16x8', 'mint', 0, 0, 0)],
@@ -1149,6 +1155,7 @@
       id: 'vuurtoren', naam: 'Vuurtoren Flits', kleur: '#ff6b4a', donker: '#6e1a05', yaw: 22,
       verhaal: 'Flits wijst alle bootjes de weg naar huis.',
       klaar: 'Flits flits! Het bootje vaart naar huis!',
+      sticker: [2, 12],
       beweeg: { stappen: [19, 23], hoe: 'rij' },
       stappen: [
         ['Leg de zee neer.', B('p16x8', 'blauw', 0, 0, 0)],
@@ -1245,6 +1252,15 @@
     },
   ];
 
+  // Speciale stickers: na elke 5 afgewerkte sets. Ze staan ook op het plein in het dorp.
+  const PRIJZEN = [
+    { bij: 5, naam: 'Gouden ster', blokken: [B('2x2', 'geel', 0, 0, 1), B('2x2', 'wit', 0, 0, 4, { p: 'ster', f: 'z' }), B('c2', 'geel', 0, 0, 7)] },
+    { bij: 10, naam: 'Grote beker', blokken: [B('2x2', 'bruin', 0, 0, 1), B('c2', 'geel', 0, 0, 4), B('r2', 'geel', 0, 0, 7), B('q2', 'oranje', 0, 0, 10)] },
+    { bij: 15, naam: 'Koningskroon', blokken: [B('2x2', 'rood', 0, 0, 1), B('2x2', 'geel', 0, 0, 4, { p: 'hart', f: 'z' }), B('c1', 'geel', 0, 0, 7), B('c1', 'geel', 1, 0, 7), B('c1', 'geel', 0, 1, 7), B('c1', 'geel', 1, 1, 7)] },
+    { bij: 20, naam: 'Diamant', blokken: [B('2x2', 'paars', 0, 0, 1), B('r2', 'lichtblauw', 0, 0, 4), B('k2', 'lichtblauw', 0, 0, 7)] },
+    { bij: 25, naam: 'Gouden kasteel', blokken: [B('4x4', 'geel', 0, 0, 1), B('4x4', 'geel', 0, 0, 4, { p: 'venster', f: 'z' }), B('c4', 'rood', 0, 0, 7), B('k2', 'geel', 1, 1, 13)] },
+  ];
+
   // Maten van een vorm: w/d in noppen, h in plaatjes.
   function maat(t) {
     let m;
@@ -1269,6 +1285,6 @@
     }
     return uit;
   }
-  const api = { SETS, maat, noppen };
+  const api = { SETS, PRIJZEN, maat, noppen };
   if (typeof module !== 'undefined') module.exports = api; else root.BOUW = api;
 })(this);

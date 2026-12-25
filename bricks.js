@@ -23,15 +23,17 @@
   }
   const cil = (r1, r2, h, x, y, z, n = 20) => new T.CylinderGeometry(r1, r2, h, n).translate(x, y + h / 2, z);
   const cache = {};
-  function vorm(t) {
-    if (cache[t]) return cache[t];
+  // grof = minder driehoeken, voor het dorp waar honderden blokjes tegelijk staan.
+  function vorm(t, grof) {
+    const sl = t + (grof ? '~' : ''), rond = grof ? 16 : 32;
+    if (cache[sl]) return cache[sl];
     const m = maat(t), H = m.h * PL, g = 0.02, w = m.w - 2 * g, d = m.d - 2 * g, cx = m.w / 2, cz = m.d / 2;
     const lijf = [], wiel = [], velg = [];
     if (m.soort === 'blok') lijf.push(new T.BoxGeometry(w, H - 0.015, d).translate(cx, H / 2, cz));
-    if (m.soort === 'rond') lijf.push(cil(cx - g, cx - g, H - 0.015, cx, 0, cz, 32));
+    if (m.soort === 'rond') lijf.push(cil(cx - g, cx - g, H - 0.015, cx, 0, cz, rond));
     if (m.soort === 'kegel') {
       const boven = m.w === 4 ? 1.42 : cx * 0.3;
-      lijf.push(cil(cx - g, cx - g, 0.18, cx, 0, cz, 32), cil(boven, cx - g, H - 0.18, cx, 0.18, cz, 32));
+      lijf.push(cil(cx - g, cx - g, 0.18, cx, 0, cz, rond), cil(boven, cx - g, H - 0.18, cx, 0.18, cz, rond));
     }
     if (m.soort === 'bol') lijf.push(new T.SphereGeometry(cx - g, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, H / (cx - g), 1).translate(cx, 0, cz));
     if (m.soort === 'schuin') {
@@ -47,11 +49,11 @@
         velg.push(new T.CylinderGeometry(0.52, 0.52, 0.86, 20).rotateX(Math.PI / 2).translate(cx, 0.98, z));
       }
     }
-    for (const [x, z] of noppen(t)) lijf.push(cil(0.3, 0.3, 0.19, x + 0.5, H - 0.01, z + 0.5));
+    for (const [x, z] of noppen(t)) lijf.push(cil(0.3, 0.3, 0.19, x + 0.5, H - 0.01, z + 0.5, grof ? 8 : 20));
     const v = { lijf: voegSamen(lijf) };
     if (wiel.length) { v.wiel = voegSamen(wiel); v.velg = voegSamen(velg); }
-    v.rand = new T.EdgesGeometry(v.lijf, 32);
-    return (cache[t] = v);
+    if (!grof) v.rand = new T.EdgesGeometry(v.lijf, 32);
+    return (cache[sl] = v);
   }
 
   // --- Prints: getekend op een doorzichtig vlak voor het blokje ---
@@ -106,12 +108,12 @@
   const rubber = new T.MeshStandardMaterial({ color: '#2b2f3a', roughness: 0.8 });
   const omtrekMat = new T.MeshBasicMaterial({ color: '#ff1f6b', side: T.DoubleSide, depthWrite: false });
 
-  function maak(b) {
-    const v = vorm(b.t), m = maat(b.t), g = new T.Group();
+  function maak(b, grof) {
+    const v = vorm(b.t, grof), m = maat(b.t), g = new T.Group();
     const schaduw = o => { o.castShadow = o.receiveShadow = true; g.add(o); };
     schaduw(new T.Mesh(v.lijf, verf(b.c)));
     if (v.wiel) { schaduw(new T.Mesh(v.wiel, rubber)); schaduw(new T.Mesh(v.velg, verf('geel'))); }
-    g.add(new T.LineSegments(v.rand, lijnMat));
+    if (v.rand) g.add(new T.LineSegments(v.rand, lijnMat));
     if (b.p) {
       const H = m.h * PL, len = b.f === 'x' ? m.d : m.w;
       const p = new T.Mesh(new T.PlaneGeometry(len - 0.06, H - 0.06), printMat(b.p, len, H));
@@ -121,6 +123,37 @@
     return g;
   }
   const plaats = (g, b) => (g.position.set(b.x, b.y * PL, b.z), g);
+
+  // Voeg veel blokjes samen tot 1 vorm per kleur: veel sneller te tekenen.
+  function samen(blokken) {
+    const per = new Map(), uit = new T.Group();
+    for (const b of blokken) for (const o of maak(b, true).children) {
+      if (o.geometry.type === 'PlaneGeometry') { o.position.x += b.x; o.position.y += b.y * PL; o.position.z += b.z; uit.add(o); continue; }
+      if (!per.has(o.material)) per.set(o.material, []);
+      per.get(o.material).push([o.geometry, b]);
+    }
+    for (const [mat, lijst] of per) {
+      const n = lijst.reduce((a, [g]) => a + g.attributes.position.array.length, 0), pos = new Float32Array(n), nor = new Float32Array(n); let i = 0;
+      for (const [g, b] of lijst) {
+        const p = g.attributes.position.array; nor.set(g.attributes.normal.array, i);
+        for (let k = 0; k < p.length; k += 3) { pos[i + k] = p[k] + b.x; pos[i + k + 1] = p[k + 1] + b.y * PL; pos[i + k + 2] = p[k + 2] + b.z; }
+        i += p.length;
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+      const o = new T.Mesh(g, mat); o.castShadow = o.receiveShadow = true; uit.add(o);
+    }
+    return uit;
+  }
+
+  // Waar staat een dansend bouwwerk na zoveel seconden?
+  function dansStand(hoe, sec) {
+    const t = Math.min(sec / (hoe === 'spring' ? 4 : 6), 1), v = { x: 0, y: 0, klaar: t >= 1 };
+    if (v.klaar) return v;
+    if (hoe === 'spring') v.y = Math.abs(Math.sin(t * Math.PI * 5)) * 1.8 * (1 - t * 0.4);
+    if (hoe === 'vlieg') v.y = t < 0.15 ? Math.abs(Math.sin(t * 160)) * 0.08 : t < 0.5 ? ((t - 0.15) / 0.35) ** 2 * 30 : (1 - (t - 0.5) / 0.5) ** 2 * 30;
+    if (hoe === 'rij') v.x = Math.sin(t * Math.PI * 4) * 1.6 * (1 - t);
+    return v;
+  }
 
   // Roze rand rond een nieuw blokje, zoals in een echte handleiding.
   // Wordt na de oude en voor de nieuwe blokjes getekend: zo blijft alleen de rand zichtbaar.
@@ -178,5 +211,19 @@
     return los[k] || (los[k] = knip([{ ...b, x: 0, y: 0, z: 0 }], [], 240, 180, b.f === 'x' ? 52 : 32, 32));
   }
 
-  window.BLOK = { PL, KLEUR, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel };
+  // Sticker: het bouwwerk met een witte rand, of een grijze schaduw als ze hem nog niet heeft.
+  function sticker(blokken, yaw, heb) {
+    const n = 320, r = 9; knip(blokken, [], n, n, yaw, 18, null, 1.02);
+    const tint = kleur => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(foto.domElement, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = kleur; x.fillRect(0, 0, n, n); return c; };
+    const uit = document.createElement('canvas'); uit.width = uit.height = n; const c = uit.getContext('2d');
+    if (heb) {
+      const wit = tint('#fff'); c.save(); c.shadowColor = 'rgba(30,10,60,.35)'; c.shadowBlur = 5; c.shadowOffsetY = 3;
+      c.drawImage(wit, 0, r); c.restore();
+      for (let i = 0; i < 24; i++) c.drawImage(wit, r * Math.cos((i * Math.PI) / 12), r * Math.sin((i * Math.PI) / 12));
+      c.drawImage(foto.domElement, 0, 0);
+    } else c.drawImage(tint('#bda9e0'), 0, 0);
+    return uit.toDataURL('image/png');
+  }
+
+  window.BLOK = { samen, dansStand, sticker, PL, KLEUR, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel };
 })();

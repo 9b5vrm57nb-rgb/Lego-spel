@@ -1,5 +1,5 @@
 // Speelt elke set helemaal uit door elk blokje echt te slepen (of te tikken).
-// Gebruik: node test/speel.js <naam van een set|regels> [map voor schermafbeeldingen]
+// Gebruik: node test/speel.js <naam van een set|regels|verzamel> [map voor schermafbeeldingen]
 // Start ze gerust naast elkaar; raket draait met animaties aan, de rest zonder (sneller).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -29,6 +29,28 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await p.reload(); await p.waitForSelector('.blokje'); eis((await nu()).stap === 13, 'blijft bewaard na herladen');
     await p.click('#naarHuis'); await Promise.all([p.waitForEvent('load'), p.click('#vernieuw')]); await p.waitForSelector('.doos .bezig');
     eis(await p.locator('.doos').count() === 25, 'vernieuwen herlaadt en houdt de voortgang');
+  }
+  if (wie === 'verzamel') {
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const sets = require('../sets.js').SETS, laad = async (w, h, data) => { const p = await nieuw(w, h); await p.evaluate(d => { localStorage.clear(); for (const k in d) localStorage.setItem('bouw.' + k, JSON.stringify(d[k])); }, data); await p.reload(); return p; };
+    const naar = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(900); };
+    // Kind dat al speelde voor het stickerboek bestond: dino was toen klaar bij stap 32, trein nog 1 stap te gaan.
+    const p = await laad(390, 700, { dino: 32, trein: 40, poes: 5 });
+    await naar(p, 'stickers'); eis(await p.locator('#plakken .heb').count() === 1, 'vroeger afgewerkte set geeft een sticker'); await foto(p, 'stickers-smal');
+    await naar(p, 'trein'); const t = await p.evaluate(() => TESTPLEK()); await p.locator(`.blokje[data-s="${t.s}"]`).press('Enter'); await p.waitForSelector('#beloning:not([hidden])');
+    eis(await p.locator('#beloning span').textContent() === 'Nieuwe sticker!', 'set afwerken geeft een nieuwe sticker'); await foto(p, 'beloning');
+    await p.click('#opnieuw'); await p.click('#naarHuis'); await p.waitForTimeout(900); eis(await p.locator('#tel').textContent() === '2/25', 'opnieuw bouwen houdt de sticker');
+    await foto(p, 'thuis-smal'); await p.reload(); await naar(p, 'dorp'); await foto(p, 'dorp-klein');
+    eis(await p.evaluate(() => DORP.plekken().length) === 4, 'dorp heeft een plein, twee sets en een lege plek');
+    const w = await p.evaluate(() => DORP.plekken().find(x => x.id === 'trein')); await p.mouse.click(w.x, w.y);
+    eis(await p.locator('#bord strong').textContent() === 'Trein Tsjoek', 'tikken in het dorp toont de naam');
+    // Bijna alles klaar: de laatste set geeft twee stickers en een vol dorp.
+    const q = await laad(1024, 768, { klaar: sets.slice(0, 24).map(s => s.id), uil: sets[24].stappen.length - 1 });
+    await naar(q, 'uil'); for (let i = 0; i < 3; i++) { const u = await q.evaluate(() => TESTPLEK()); await q.locator(`.blokje[data-s="${u.s}"]`).press('Enter'); }
+    await q.waitForSelector('#beloning:not([hidden])'); eis(await q.locator('#beloning img:visible').count() === 2, 'de 25ste set geeft ook een speciale sticker'); await foto(q, 'beloning-25');
+    await naar(q, 'stickers'); eis(await q.locator('.heb').count() === 30, 'alle 30 stickers verzameld'); await q.locator('#prijzen').scrollIntoViewIfNeeded(); await q.waitForTimeout(800); eis(await q.locator('#prijzen img[src^="data:image"]').count() === 5, 'speciale stickers verschijnen bij het scrollen'); if (uit) await q.screenshot({ path: path.join(uit, 'stickers.png'), fullPage: true });
+    const t0 = Date.now(); await naar(q, 'dorp'); eis(await q.evaluate(() => DORP.plekken().length) === 26, 'vol dorp heeft 25 sets en een plein'); console.log('dorp', JSON.stringify(await q.evaluate(() => DORP.info())), Date.now() - t0, 'ms'); await foto(q, 'dorp-vol');
+    await q.mouse.move(500, 400); await q.mouse.wheel(0, -900); await q.mouse.down(); await q.mouse.move(650, 480, { steps: 3 }); await q.mouse.up(); await q.waitForTimeout(500); await foto(q, 'dorp-dichtbij');
   }
   await Promise.all(Object.entries(maten).filter(([id]) => id === wie).map(async ([id, [w, h]]) => {
     const p = await nieuw(w, h); await p.evaluate(i => { location.hash = i; }, id); await p.waitForSelector('.blokje');

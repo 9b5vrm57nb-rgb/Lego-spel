@@ -39,6 +39,13 @@ Open `index.html` in een browser. Er is geen installatie nodig.
 - **Vernieuwen** (balk bovenaan): haalt de nieuwste versie op. De voortgang blijft bewaard.
 - **Boekje**: alle stappen en alle blokjes op een rij, ook om af te drukken.
 
+## Verzamelen
+
+- **Stickerboek**: elke afgewerkte set geeft een sticker, en na elke 5 sets komt er een speciale bij.
+- **Mijn dorp**: elke afgewerkte set krijgt een plek in het dorp. De speciale stickers staan op het plein.
+
+De verzameling wordt op het toestel zelf bewaard. Opnieuw bouwen neemt niets weg.
+
 ## Een set toevoegen
 
 Alle sets staan in `sets.js`, met bovenaan de uitleg. Controleer daarna:
@@ -47,4 +54,5 @@ Alle sets staan in `sets.js`, met bovenaan de uitleg. Controleer daarna:
 node test/check.js            # past alles en zit alles vast?
 node test/speel.js dino       # speelt een set helemaal uit (Playwright nodig)
 node test/speel.js regels     # foute blokjes, stap terug, bewaren
+node test/speel.js verzamel   # stickerboek en dorp
 ```
