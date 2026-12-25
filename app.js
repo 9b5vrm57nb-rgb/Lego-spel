@@ -274,16 +274,20 @@
     for (let i = 0; i < stap; i++) for (const b of s.stappen[i].slice(1)) zetNeer(b, i + 1);
     maatDoek(); startStap(); zicht.mid.copy(doel.mid); for (const k of ['r', 'yaw', 'pitch']) zicht[k] = doel[k];
   }
+  // Teken een doos pas als ze bijna in beeld is: zo opent het beginscherm vlot, ook met veel sets.
+  const kijkDoos = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { kijkDoos.unobserve(e.target); e.target.tekenDoos(); } }, { rootMargin: '500px' });
   function toonDozen() {
+    kijkDoos.disconnect();
     $('dozen').replaceChildren(...SETS.map(s => {
       const k = document.createElement('button'), n = lees(s.id, 0); k.className = 'doos'; kleurSet(k, s);
       k.innerHTML = '<span class="plaat"><img alt=""></span><span class="naam"><strong></strong><small></small></span>';
-      s.foto = s.foto || knip(s.stappen.flatMap(x => x.slice(1)), [], 900, 640, s.yaw - 6, 20, null, 0.86);
-      k.querySelector('img').src = s.foto; k.querySelector('strong').textContent = s.naam; k.querySelector('small').textContent = s.verhaal;
+      k.tekenDoos = () => { s.foto = s.foto || knip(s.stappen.flatMap(x => x.slice(1)), [], 900, 640, s.yaw - 6, 20, null, 0.86); k.querySelector('img').src = s.foto; };
+      k.querySelector('strong').textContent = s.naam; k.querySelector('small').textContent = s.verhaal;
       if (n > 0) { const b = document.createElement('span'); b.className = 'bezig'; b.textContent = n >= s.stappen.length ? 'Klaar!' : `Stap ${n + 1}`; k.append(b); }
       k.addEventListener('click', () => { location.hash = s.id; });
       return k;
     }));
+    for (const k of $('dozen').children) kijkDoos.observe(k);
   }
   function toonBoek(s) {
     $('boekNaam').textContent = s.naam;

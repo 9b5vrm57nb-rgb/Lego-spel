@@ -19,6 +19,16 @@ Een bouwspel met blokjes voor kinderen vanaf 5 jaar. Kies een doos, kijk naar he
 | Boerderij Boe | 44 | 55 |
 | Zeemeermin Bubbel | 40 | 53 |
 | Speeltuin Joepie | 43 | 60 |
+| Helikopter Wiek | 42 | 55 |
+| Draak Vonk | 42 | 61 |
+| Pinguïn Pim | 41 | 52 |
+| Racewagen Vroem | 41 | 55 |
+| Graafmachine Schep | 41 | 50 |
+| Sneeuwpop Flok | 41 | 46 |
+| Giraf Gerda | 42 | 65 |
+| Kabouterhuis | 42 | 55 |
+| Vuurtoren Flits | 41 | 45 |
+| Uil Oehoe | 41 | 62 |
 
 ## Spelen
 
