@@ -70,6 +70,7 @@
       for (const x of [0.16, 0.84]) rondje(c, w * x, h * 0.64, h * 0.09, 'rgba(255,80,110,.55)');
       c.strokeStyle = '#1d1d28'; c.lineWidth = h * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, h * 0.52, h * 0.24, 0.35, Math.PI - 0.35); c.stroke();
     },
+    mond(c, w, h) { c.strokeStyle = '#1d1d28'; c.lineWidth = h * 0.09; c.lineCap = 'round'; c.beginPath(); c.moveTo(w * 0.2, h * 0.35); c.quadraticCurveTo(w / 2, h * 1.1, w * 0.8, h * 0.35); c.stroke(); for (const x of [0.13, 0.87]) rondje(c, w * x, h * 0.6, h * 0.16, 'rgba(255,80,110,.55)'); },
     hart(c, w, h) { c.fillStyle = '#fff'; hartPad(c, w / 2, h / 2, h * 0.42); c.fill(); c.fillStyle = '#e8312a'; hartPad(c, w / 2, h / 2, h * 0.32); c.fill(); },
     ster(c, w, h) { c.fillStyle = '#ffb800'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = h * (i % 2 ? 0.2 : 0.46); c.lineTo(w / 2 + r * Math.cos(a), h * 0.53 + r * Math.sin(a)); } c.fill(); },
     raam(c, w, h) { rondje(c, w / 2, h / 2, h * 0.46, '#ffd21f'); rondje(c, w / 2, h / 2, h * 0.35, '#c9f0ff'); c.strokeStyle = '#fff'; c.lineWidth = h * 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, h / 2, h * 0.23, 3.4, 4.6); c.stroke(); },

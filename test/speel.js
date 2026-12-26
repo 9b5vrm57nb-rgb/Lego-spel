@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await c.route(/^https:/, r => r.abort());
     const p = await c.newPage(); p.on('pageerror', e => fouten.push(e.message)); await p.goto(url); return p;
   };
-  const maten = { dino: [1024, 768], raket: [390, 780], eenhoorn: [820, 1100], ijskar: [1280, 720], kasteel: [844, 390], brandweer: [900, 650], boot: [390, 700], poes: [768, 900], robot: [900, 650], taart: [390, 700], trein: [900, 650], olifant: [768, 900], boerderij: [900, 650], zeemeermin: [390, 700], speeltuin: [900, 650], heli: [900, 650], draak: [768, 900], pinguin: [390, 700], race: [900, 650], graaf: [900, 650], sneeuwpop: [390, 700], giraf: [768, 900], kabouter: [900, 650], vuurtoren: [390, 700], uil: [900, 650] };
+  const maten = { dino: [1024, 768], raket: [390, 780], eenhoorn: [820, 1100], ijskar: [1280, 720], kasteel: [844, 390], brandweer: [900, 650], boot: [390, 700], poes: [768, 900], robot: [900, 650], taart: [390, 700], trein: [900, 650], olifant: [768, 900], boerderij: [900, 650], zeemeermin: [390, 700], speeltuin: [900, 650], heli: [900, 650], draak: [768, 900], pinguin: [390, 700], race: [900, 650], graaf: [900, 650], sneeuwpop: [390, 700], giraf: [768, 900], kabouter: [900, 650], vuurtoren: [390, 700], uil: [900, 650], ziekenwagen: [900, 650], koets: [900, 650], duikboot: [390, 700], schildpad: [768, 900], camper: [900, 650], leeuw: [390, 700], kikker: [900, 650], vliegtuig: [900, 650], poppenhuis: [768, 900], krokodil: [900, 650] };
   if (wie === 'regels') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
     const p = await nieuw(1200, 900); await foto(p, 'thuis'); await foto(await nieuw(390, 780), 'thuis-smal');
@@ -28,18 +28,18 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await p.click('#terug'); eis((await nu()).stap === 13, 'stap terug werkt');
     await p.reload(); await p.waitForSelector('.blokje'); eis((await nu()).stap === 13, 'blijft bewaard na herladen');
     await p.click('#naarHuis'); await Promise.all([p.waitForEvent('load'), p.click('#vernieuw')]); await p.waitForSelector('.doos .bezig');
-    eis(await p.locator('.doos').count() === 25, 'vernieuwen herlaadt en houdt de voortgang');
+    eis(await p.locator('.doos').count() === require('../sets.js').SETS.length, 'vernieuwen herlaadt en houdt de voortgang');
   }
   if (wie === 'verzamel') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
-    const sets = require('../sets.js').SETS, laad = async (w, h, data) => { const p = await nieuw(w, h); await p.evaluate(d => { localStorage.clear(); for (const k in d) localStorage.setItem('bouw.' + k, JSON.stringify(d[k])); }, data); await p.reload(); return p; };
+    const { SETS: sets, PRIJZEN: prijzen } = require('../sets.js'), laad = async (w, h, data) => { const p = await nieuw(w, h); await p.evaluate(d => { localStorage.clear(); for (const k in d) localStorage.setItem('bouw.' + k, JSON.stringify(d[k])); }, data); await p.reload(); return p; };
     const naar = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(900); };
     // Kind dat al speelde voor het stickerboek bestond: dino was toen klaar bij stap 32, trein nog 1 stap te gaan.
     const p = await laad(390, 700, { dino: 32, trein: 40, poes: 5 });
     await naar(p, 'stickers'); eis(await p.locator('#plakken .heb').count() === 1, 'vroeger afgewerkte set geeft een sticker'); await foto(p, 'stickers-smal');
     await naar(p, 'trein'); const t = await p.evaluate(() => TESTPLEK()); await p.locator(`.blokje[data-s="${t.s}"]`).press('Enter'); await p.waitForSelector('#beloning:not([hidden])');
     eis(await p.locator('#beloning span').textContent() === 'Nieuwe sticker!', 'set afwerken geeft een nieuwe sticker'); await foto(p, 'beloning');
-    await p.click('#opnieuw'); await p.click('#naarHuis'); await p.waitForTimeout(900); eis(await p.locator('#tel').textContent() === '2/25', 'opnieuw bouwen houdt de sticker');
+    await p.click('#opnieuw'); await p.click('#naarHuis'); await p.waitForTimeout(900); eis(await p.locator('#tel').textContent() === '2/' + sets.length, 'opnieuw bouwen houdt de sticker');
     const rij = pg => pg.evaluate(() => { const y = [...document.querySelectorAll('.doos')].map(k => k.offsetTop); return y.filter(v => v === y[0]).length; });
     eis(await rij(p) === 2, 'telefoon: 2 dozen op een rij'); await p.setViewportSize({ width: 820, height: 1100 }); eis(await rij(p) === 3, 'tablet: 3 dozen op een rij'); await p.waitForTimeout(900); eis(await p.evaluate(() => [...document.querySelectorAll('.verzamel button')].every(k => { const r = [...k.children].map(c => c.getBoundingClientRect()), b = k.getBoundingClientRect(); return r.every((q, i) => q.left >= b.left && q.right <= b.right && r.every((w, j) => j <= i || q.bottom <= w.top + 1 || q.right <= w.left + 1)); })), 'knoppen overlappen niet op een tablet'); await foto(p, 'thuis-tablet'); await p.setViewportSize({ width: 390, height: 700 }); await p.waitForTimeout(300);
     await foto(p, 'thuis-smal'); await p.reload(); await naar(p, 'dorp'); await foto(p, 'dorp-klein');
@@ -47,11 +47,11 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     const w = await p.evaluate(() => DORP.plekken().find(x => x.id === 'trein')); await p.mouse.click(w.x, w.y);
     eis(await p.locator('#bord strong').textContent() === 'Trein Tsjoek', 'tikken in het dorp toont de naam');
     // Bijna alles klaar: de laatste set geeft twee stickers en een vol dorp.
-    const q = await laad(1024, 768, { klaar: sets.slice(0, 24).map(s => s.id), uil: sets[24].stappen.length - 1 });
-    await naar(q, 'uil'); for (let i = 0; i < 3; i++) { const u = await q.evaluate(() => TESTPLEK()); await q.locator(`.blokje[data-s="${u.s}"]`).press('Enter'); }
-    await q.waitForSelector('#beloning:not([hidden])'); eis(await q.locator('#beloning img:visible').count() === 2, 'de 25ste set geeft ook een speciale sticker'); await foto(q, 'beloning-25');
-    await naar(q, 'stickers'); eis(await q.locator('.heb').count() === 30, 'alle 30 stickers verzameld'); await q.locator('#prijzen').scrollIntoViewIfNeeded(); await q.waitForTimeout(800); eis(await q.locator('#prijzen img[src^="data:image"]').count() === 5, 'speciale stickers verschijnen bij het scrollen'); if (uit) await q.screenshot({ path: path.join(uit, 'stickers.png'), fullPage: true });
-    const t0 = Date.now(); await naar(q, 'dorp'); eis(await q.evaluate(() => DORP.plekken().length) === 26, 'vol dorp heeft 25 sets en een plein'); console.log('dorp', JSON.stringify(await q.evaluate(() => DORP.info())), Date.now() - t0, 'ms'); await foto(q, 'dorp-vol');
+    const q = await laad(1024, 768, { klaar: sets.slice(0, -1).map(s => s.id), [sets.at(-1).id]: sets.at(-1).stappen.length - 1 });
+    await naar(q, sets.at(-1).id); for (let i = 0; i < 4; i++) { const u = await q.evaluate(() => TESTPLEK()); if (!u) break; await q.locator(`.blokje[data-s="${u.s}"]`).press('Enter'); }
+    await q.waitForSelector('#beloning:not([hidden])'); eis(await q.locator('#beloning img:visible').count() === 2, 'de laatste set geeft ook een speciale sticker'); await foto(q, 'beloning-25');
+    await naar(q, 'stickers'); eis(await q.locator('.heb').count() === sets.length + prijzen.length, 'alle stickers verzameld'); await q.locator('#prijzen').scrollIntoViewIfNeeded(); await q.waitForTimeout(800); eis(await q.locator('#prijzen img[src^="data:image"]').count() === prijzen.length, 'speciale stickers verschijnen bij het scrollen'); if (uit) await q.screenshot({ path: path.join(uit, 'stickers.png'), fullPage: true });
+    const t0 = Date.now(); await naar(q, 'dorp'); eis(await q.evaluate(() => DORP.plekken().length) === sets.length + 1, 'vol dorp heeft alle sets en een plein'); console.log('dorp', JSON.stringify(await q.evaluate(() => DORP.info())), Date.now() - t0, 'ms'); await foto(q, 'dorp-vol');
     await q.mouse.move(500, 400); await q.mouse.wheel(0, -900); await q.mouse.down(); await q.mouse.move(650, 480, { steps: 3 }); await q.mouse.up(); await q.waitForTimeout(500); await foto(q, 'dorp-dichtbij');
   }
   if (wie === 'versier') {

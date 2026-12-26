@@ -29,6 +29,16 @@ Een bouwspel met blokjes voor kinderen vanaf 5 jaar. Kies een doos, kijk naar he
 | Kabouterhuis | 42 | 55 |
 | Vuurtoren Flits | 41 | 45 |
 | Uil Oehoe | 41 | 62 |
+| Ziekenwagen Hartje | 42 | 57 |
+| Koets van Roos | 41 | 58 |
+| Duikboot Blub | 41 | 62 |
+| Schildpad Sloom | 42 | 59 |
+| Camper Karel | 43 | 55 |
+| Leeuw Leo | 41 | 60 |
+| Kikker Kwaak | 41 | 63 |
+| Vliegtuig Zweef | 41 | 52 |
+| Poppenhuis Pip | 43 | 60 |
+| Krokodil Knap | 41 | 63 |
 
 ## Spelen
 

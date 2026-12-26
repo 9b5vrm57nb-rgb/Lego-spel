@@ -64,8 +64,8 @@
   }
 
   function plein(n) {
-    const bl = [B('p16x8', 'geel', 0, 0, 0)], plek = [0, 3, 11, 14];
-    PRIJZEN.forEach((p, i) => { if (n >= p.bij) for (const b of p.blokken) bl.push({ ...b, x: b.x + (p.bij === 25 ? 6 : plek[i]), z: b.z + (p.bij === 25 ? 2 : 3) }); });
+    const bl = [B('p16x8', 'geel', 0, 0, 0)], plek = [[0, 3], [3, 3], [11, 3], [14, 3], [6, 2], [2, 6], [12, 6]];
+    PRIJZEN.forEach((p, i) => { if (n >= p.bij) for (const b of p.blokken) bl.push({ ...b, x: b.x + plek[i][0], z: b.z + plek[i][1] }); });
     if (n < 25) bl.push(B('r4', 'grijs', 6, 2, 1), B('r2', 'lichtblauw', 7, 3, 4), B('d2', 'lichtblauw', 7, 3, 7)); // fontein
     return bl;
   }
