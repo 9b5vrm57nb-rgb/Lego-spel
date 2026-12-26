@@ -358,7 +358,8 @@
     SETS.forEach((s, i) => bewaar(s.id, Math.min(st.stap[i] || 0, s.stappen.length)));
     bewaar('klaar', st.klaar.filter(i => SETS[i]).map(i => SETS[i].id)); bewaar('munten', st.munten); bewaar('her', []);
     bewaar('deco', st.deco.filter(d => DN[d[0]]).map(([i, x, z]) => ({ i: DN[i], x, z })));
-    location.hash = 'dorp'; location.reload();
+    // replaceState: zo opent het oude dorp niet nog even, want dat zou de nieuwe versiering verschuiven
+    history.replaceState(null, '', location.pathname + location.search + '#dorp'); location.reload();
   }
   function stelVoor(tekst) {
     voorstel = BEWAAR.decodeer(tekst); $('vraag').hidden = !voorstel;

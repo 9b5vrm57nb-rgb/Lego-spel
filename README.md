@@ -54,7 +54,7 @@ Open `index.html` in een browser. Er is geen installatie nodig.
 - **Stickerboek**: elke afgewerkte set geeft een sticker, en na elke 5 sets komt er een speciale bij.
 - **Mijn dorp**: elke afgewerkte set krijgt een plek in het dorp. De speciale stickers staan op het plein.
 
-- **Muntjes**: 10 per nieuwe set, 5 voor een set die ze helemaal opnieuw bouwt. Daarmee koopt ze versiering voor de parken in het dorp. Weghalen geeft de muntjes terug.
+- **Muntjes**: 10 per nieuwe set, 5 voor een set die ze helemaal opnieuw bouwt. Daarmee koopt ze lichtjes en versiering. Die mogen overal in het dorp staan, behalve op een bouwwerk en waar auto's rijden. Weghalen geeft de muntjes terug.
 - **Dag en nacht**: met de maan in het dorp.
 
 De verzameling wordt op het toestel zelf bewaard. Opnieuw bouwen neemt niets weg. Onderaan het beginscherm maakt **Voor ouders** een QR-code en link om alles naar een ander toestel over te zetten.
@@ -71,6 +71,7 @@ node test/speel.js dino       # speelt een set helemaal uit (Playwright nodig)
 node test/speel.js regels     # foute blokjes, stap terug, bewaren
 node test/speel.js verzamel   # stickerboek en dorp
 node test/speel.js versier    # muntjes, versieren en nacht
+node test/speel.js lichtjes   # veel lichtjes overal in het dorp
 node test/speel.js overzet    # bewaarcode
 node test/speel.js zoom       # pagina zoomt niet in, winkel met de vinger
 ```

@@ -22,11 +22,23 @@
     { id: 'glijbaan', naam: 'Glijbaan', prijs: 12, bl: [B('2x2', 'rood', 0, 0, 0), B('2x2', 'geel', 2, 0, 0), B('s2x2+x', 'geel', 4, 0, 0), B('2x2', 'rood', 0, 0, 3), B('s2x2+x', 'geel', 2, 0, 3), B('r1', 'wit', 0, 0, 6), B('r1', 'wit', 0, 1, 6)] },
     { id: 'zwembad', naam: 'Zwembad', prijs: 15, bl: [B('p8x6', 'wit', 0, 0, 0), B('p6x4', 'blauw', 1, 1, 1), B('q2', 'roze', 2, 2, 2), B('2x2', 'huid', 4, 2, 2, 'gezicht'), B('p2x2', 'bruin', 4, 2, 5), B('r1', 'wit', 7, 0, 1), B('r1', 'wit', 7, 0, 4), B('c1', 'rood', 7, 0, 7)] },
     { id: 'molen', naam: 'Draaimolen', prijs: 20, draait: true, bl: [B('p6x6', 'roze', 0, 0, 0), B('r2', 'geel', 2, 2, 1), B('r2', 'geel', 2, 2, 4), ...[[0, 0], [5, 0], [0, 5], [5, 5]].flatMap(([x, z], i) => [B('1x1', ['oranje', 'blauw', 'paars', 'groen'][i], x, z, 1, 'oog'), B('r1', 'wit', x, z, 4)]), B('p6x6', 'wit', 0, 0, 7), B('c4', 'rood', 1, 1, 8), B('q1', 'licht', 0, 0, 8), B('q1', 'licht', 5, 0, 8), B('q1', 'licht', 0, 5, 8), B('q1', 'licht', 5, 5, 8)] },
+    { id: 'bolletje', naam: 'Lichtbolletje', prijs: 1, licht: true, bl: [B('r1', 'wit', 0, 0, 0), B('d1', 'licht', 0, 0, 3)] },
+    { id: 'roodlicht', naam: 'Rood lichtje', prijs: 1, licht: true, bl: [B('r1', 'wit', 0, 0, 0), B('d1', 'lichtrood', 0, 0, 3)] },
+    { id: 'blauwlicht', naam: 'Blauw lichtje', prijs: 1, licht: true, bl: [B('r1', 'wit', 0, 0, 0), B('d1', 'lichtzee', 0, 0, 3)] },
+    { id: 'groenlicht', naam: 'Groen lichtje', prijs: 1, licht: true, bl: [B('r1', 'wit', 0, 0, 0), B('d1', 'lichtgroen', 0, 0, 3)] },
+    { id: 'rozelicht', naam: 'Roze lichtje', prijs: 1, licht: true, bl: [B('r1', 'wit', 0, 0, 0), B('d1', 'lichtroze', 0, 0, 3)] },
+    { id: 'slinger', naam: 'Lichtslinger', prijs: 6, licht: true, bl: [...[0, 5].flatMap(x => [B('r1', 'wit', x, 0, 0), B('r1', 'wit', x, 0, 3), B('r1', 'wit', x, 0, 6)]), B('p6x1', 'wit', 0, 0, 9), ...['lichtrood', 'licht', 'lichtgroen', 'lichtzee', 'lichtroze', 'licht'].map((k, i) => B('d1', k, i, 0, 10))] },
+    { id: 'vuurkorf', naam: 'Kampvuur', prijs: 4, licht: true, bl: [B('q2', 'grijs', 0, 0, 0), B('2x2', 'bruin', 0, 0, 1), B('c2', 'lichtvuur', 0, 0, 4)] },
+    { id: 'dubbellamp', naam: 'Grote lantaarn', prijs: 6, licht: true, bl: [B('2x2', 'donkergrijs', 0, 0, 0), B('r2', 'donkergrijs', 0, 0, 3), B('r2', 'donkergrijs', 0, 0, 6), B('2x2', 'licht', 0, 0, 9), B('c2', 'donkergrijs', 0, 0, 12)] },
+    { id: 'kerstboom', naam: 'Kerstboom met lichtjes', prijs: 10, licht: true, bl: [B('r2', 'bruin', 1, 1, 0), B('4x4', 'donkergroen', 0, 0, 3), B('d1', 'lichtrood', 0, 3, 6), B('d1', 'licht', 3, 3, 6), B('d1', 'lichtzee', 3, 0, 6), B('d1', 'lichtroze', 0, 0, 6), B('r2', 'donkergroen', 1, 1, 6), B('r2', 'donkergroen', 1, 1, 9), B('k2', 'licht', 1, 1, 12)] },
+    { id: 'lichtpaddenstoel', naam: 'Lichtgevende paddenstoel', prijs: 4, licht: true, bl: [B('r2', 'wit', 0, 0, 0), B('d2', 'lichtroze', 0, 0, 3)] },
   ];
   for (const d of DECO) { d.w = Math.max(...d.bl.map(b => b.x + vorm(b.t).w)); d.d = Math.max(...d.bl.map(b => b.z + vorm(b.t).d)); }
   // Parken: hier mag versiering staan. Ze gaan open na zoveel afgewerkte sets.
   const PARK = [{ i: 1, j: 0, na: 0 }, { i: -1, j: 0, na: 6 }, { i: 1, j: 1, na: 12 }, { i: -1, j: -1, na: 18 }];
-  let parken = [], staan = [], versier = false, gekozen = null, trek = null, nacht = false, lichten = [], zon, lucht, gloed, vuur, straalLicht, kaders = [];
+  let parken = [], staan = [], versier = false, gekozen = null, trek = null, nacht = false, lichten = [], zon, lucht, gloed, vuur, straalLicht, bezet = new Set(), bomen = null, bomenNu = '';
+  // Lampkleuren: kleur van het blokje -> kleur van de gloed 's nachts
+  const LAMP = { licht: '#ffb52e', lichtrood: '#ff3a2e', lichtzee: '#3a8bff', lichtgroen: '#3dff6a', lichtroze: '#ff5fc0', lichtvuur: '#ff7a1a' };
   const kijk = { x: 0, z: 0, a: 60 }, doel = { x: 0, z: 0, a: 60 }, YAW = 0.42, PITCH = 0.72;
 
   // Plekken van binnen naar buiten; de eerste is het plein.
@@ -48,10 +60,12 @@
     wereld = new T.Group(); toneel.add(wereld); toneel.add(decoGroep);
     // Zachte gloed voor lampen
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,225,130,1)'); gr.addColorStop(0.35, 'rgba(255,190,70,.4)'); gr.addColorStop(1, 'rgba(255,170,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
     gloed = { map: new T.CanvasTexture(cv), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false };
-    gloed.punt = new T.SpriteMaterial({ map: gloed.map, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false });
-    gloed.vloer = new T.MeshBasicMaterial({ map: gloed.map, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.55 });
+    for (const [k, kleur] of Object.entries(LAMP)) gloed[k] = {
+      punt: new T.SpriteMaterial({ map: gloed.map, color: kleur, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false }),
+      vloer: new T.MeshBasicMaterial({ map: gloed.map, color: kleur, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.4 }),
+    };
     // Vuurvliegjes
     const pos = new Float32Array(180); for (let i = 0; i < 60; i++) { pos[i * 3] = Math.random() * 110 - 55; pos[i * 3 + 1] = 2 + Math.random() * 9; pos[i * 3 + 2] = Math.random() * 80 - 40; }
     vuur = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)), new T.PointsMaterial({ map: gloed.map, color: '#e6ff8a', size: 1.6, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); vuur.frustumCulled = false; toneel.add(vuur);
@@ -74,9 +88,10 @@
 
   // --- Dag en nacht ---
   const decoGroep = new T.Group();
+  const vlakje = new T.PlaneGeometry(1, 1);
   function lampen(blokken, dx, dz, ouder) {
-    for (const b of blokken) if (b.c === 'licht') {
-      const m = vorm(b.t), g = new T.Group(), s = new T.Sprite(gloed.punt), f = new T.Mesh(new T.PlaneGeometry(1, 1), gloed.vloer), k = m.w > 2 ? 14 : 5.5;
+    for (const b of blokken) if (LAMP[b.c]) {
+      const m = vorm(b.t), g = new T.Group(), s = new T.Sprite(gloed[b.c].punt), f = new T.Mesh(vlakje, gloed[b.c].vloer), k = m.w > 2 ? 14 : m.w > 1 ? 7.5 : b.c === 'licht' ? 5.5 : 4;
       s.scale.setScalar(k); s.position.set(b.x + m.w / 2, (b.y + m.h / 2) * BLOK.PL, b.z + m.d / 2);
       f.rotation.x = -Math.PI / 2; f.scale.setScalar(k * 1.9); f.position.set(s.position.x, 0.5, s.position.z);
       g.add(s, f); g.position.set(dx, 0, dz); g.visible = nacht; ouder.add(g); lichten.push(g);
@@ -87,7 +102,7 @@
     const k = new T.Color(aan ? '#141a3d' : '#9fdcff'); toneel.background = k; toneel.fog.color = k;
     lucht.color.set(aan ? '#6f86d8' : '#ffffff'); lucht.groundColor.set(aan ? '#2a2f5c' : '#b9b2d6'); lucht.intensity = aan ? 0.75 : 2.1;
     zon.color.set(aan ? '#8fa6ff' : '#fff6e6'); zon.intensity = aan ? 0.55 : 2.3;
-    const v = verf('licht'); v.emissive.set(aan ? '#ffb52e' : '#000000'); v.emissiveIntensity = 1.4;
+    for (const [k, kleur] of Object.entries(LAMP)) { const v = verf(k); v.emissive.set(aan ? kleur : '#000000'); v.emissiveIntensity = 1.4; }
     lichten = lichten.filter(g => g.parent); for (const g of lichten) g.visible = aan;
     vuur.visible = aan; if (straalLicht) straalLicht.visible = aan;
   }
@@ -96,7 +111,24 @@
   const munten = () => hulp.lees('munten', 0), type = id => DECO.find(d => d.id === id);
   function toonMunten(er) { const m = $('munten'); m.textContent = munten(); if (er) { m.classList.remove('erbij'); void m.offsetWidth; m.classList.add('erbij'); } for (const k of $('winkel').children) k.classList.toggle('duur', type(k.dataset.id).prijs > munten()); }
   const bewaarDeco = () => hulp.bewaar('deco', staan.map(({ i, x, z }) => ({ i, x, z })));
-  const inPark = (d, x, z) => parken.some(p => x >= p.x - 9 && x + d.w <= p.x + 9 && z >= p.z - 5 && z + d.d <= p.z + 5);
+  // Waarom mag iets hier niet staan? Leeg = het mag. Overal mag, behalve op een bouwwerk, waar auto's rijden of ver buiten het dorp.
+  const raaktVak = (d, x, z, x1, z1, x2, z2) => x < x2 && x + d.w > x1 && z < z2 && z + d.d > z1;
+  function waaromNiet(d, x, z, zelf) {
+    if (!vrij(d, x, z, zelf) || plekken.some(p => raaktVak(d, x, z, p.x - 8, p.z - 4, p.x + 8, p.z + 4))) return 'Hier staat al iets.';
+    const mx = x + d.w / 2, mz = z + d.d / 2, cel = plekken.concat(parken);
+    if (!cel.some(c => Math.abs(mx - c.x) < 34 && Math.abs(mz - c.z) < 23)) return 'Dat is te ver weg.';
+    const a = PX / 2, b = PZ / 2, h = 1; // rijstrook in het midden van elke straat
+    for (const c of cel) for (const [x1, z1, x2, z2] of [[-a - h, -b - h, a + h, -b + h], [-a - h, b - h, a + h, b + h], [-a - h, -b, -a + h, b], [a - h, -b, a + h, b]])
+      if (raaktVak(d, x, z, c.x + x1, c.z + z1, c.x + x2, c.z + z2)) return "Hier rijden de auto's!";
+    return '';
+  }
+  // Dichtste plaats waar het wel mag, tot zover noppen ver.
+  function dichtbij(d, x, z, ver, zelf) {
+    if (!waaromNiet(d, x, z, zelf)) return { x, z };
+    let best = null, afst = ver + 0.01;
+    for (let i = -ver; i <= ver; i++) for (let j = -ver; j <= ver; j++) { const a = Math.hypot(i, j); if (a < afst && !waaromNiet(d, x + i, z + j, zelf)) { afst = a; best = { x: x + i, z: z + j }; } }
+    return best;
+  }
   const vrij = (d, x, z, zelf) => !staan.some(o => o !== zelf && x < o.x + o.d.w && x + d.w > o.x && z < o.z + o.d.d && z + d.d > o.z);
   function modelVan(d) {
     d.model = d.model || samen(d.bl); const g = new T.Group(), m = d.model.clone();
@@ -107,15 +139,34 @@
     o.doos = new T.Box3(new T.Vector3(x, 0, z), new T.Vector3(x + d.w, Math.max(...d.bl.map(b => b.y + vorm(b.t).h)) * BLOK.PL, z + d.d)).expandByScalar(0.6); staan.push(o); return o;
   }
   function laadDeco() {
-    decoGroep.clear(); staan = [];
-    for (const o of hulp.lees('deco', [])) { const d = type(o.i); if (d && inPark(d, o.x, o.z) && vrij(d, o.x, o.z)) zetDeco(o.i, o.x, o.z); }
+    decoGroep.clear(); staan = []; let anders = false, terug = 0;
+    // Staat er nu een bouwwerk of straat op die plek? Dan schuift het op; kan dat niet, dan krijgt ze haar muntjes terug.
+    for (const o of hulp.lees('deco', [])) {
+      const d = type(o.i); if (!d) continue;
+      const p = dichtbij(d, o.x, o.z, 0) || dichtbij(d, o.x, o.z, 14);
+      if (p) { zetDeco(o.i, p.x, p.z); if (p.x !== o.x || p.z !== o.z) anders = true; } else { terug += d.prijs; anders = true; }
+    }
+    if (anders) { bewaarDeco(); if (terug) hulp.bewaar('munten', munten() + terug); }
+    plantBomen();
+  }
+  // Bomen op de lege stukken, altijd op dezelfde plaats. Ze gaan opzij voor versiering.
+  function plantBomen() {
+    const bl = [], weg = []; let n = 0;
+    for (const [ci, cj] of cellen) if (!bezet.has(ci + ',' + cj)) for (let k = 0; k < 3; k++) {
+      const r = Math.abs(Math.sin(ci * 12.9 + cj * 78.2 + k * 37.7) * 43758.5) % 1, q = Math.abs(Math.sin(ci * 39.3 + cj * 11.1 + k * 83.1) * 24634.6) % 1;
+      const x = Math.round(ci * PX + (k - 1) * 6 + (r - 0.5) * 3), z = Math.round(cj * PZ + (q - 0.5) * 6); n++;
+      if (staan.some(o => raaktVak(o.d, o.x, o.z, x - 1, z - 1, x + 3, z + 3))) { weg.push(n); continue; }
+      for (const b of boompje) bl.push({ ...b, x: b.x + x, z: b.z + z });
+    }
+    const nu = [...bezet].join(';') + '|' + weg.join(); if (bomen && bomen.parent && bomenNu === nu) return;
+    if (bomen) { wereld.remove(bomen); bomen.traverse(m => m.isMesh && m.geometry.dispose()); }
+    bomenNu = nu; bomen = samen(bl); wereld.add(bomen);
   }
   function haalWeg(o) { staan = staan.filter(s => s !== o); decoGroep.remove(o.g); }
   function zetVersier(aan) {
     versier = aan; kies(null); $('versier').setAttribute('aria-pressed', aan); $('versier').lastElementChild.textContent = aan ? 'Klaar' : 'Winkel'; $('winkel').hidden = !aan; $('dorp').classList.toggle('versieren', aan);
-    for (const k of kaders) k.visible = aan;
     if (!aan) return bord('Tik op een bouwwerk!');
-    if (!$('winkel').children.length) $('winkel').replaceChildren(...DECO.map(d => {
+    if (!$('winkel').children.length) $('winkel').replaceChildren(...DECO.filter(d => d.licht).concat(DECO.filter(d => !d.licht)).map(d => {
       const k = document.createElement('button'), im = new Image(), p = document.createElement('b');
       k.dataset.id = d.id; k.setAttribute('aria-label', `${d.naam}, ${d.prijs} muntjes`); im.alt = ''; im.src = knip(d.bl, [], 208, 152, 28, 24); p.className = 'munt'; p.textContent = d.prijs; k.append(im, p);
       k.addEventListener('pointerdown', e => { if (e.button || trek) return; trek = { d, k, id: e.pointerId, x0: e.clientX, y0: e.clientY, hef: e.pointerType === 'touch' ? 50 : 0 }; });
@@ -123,8 +174,8 @@
       k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kanKopen(d, k) && kies(k); } });
       return k;
     }));
-    toonMunten(); const p = parken[0]; doel.x = p.x; doel.z = p.z + 3; doel.a = cam.aspect < 1 ? 58 : 46;
-    const arm = munten() < Math.min(...DECO.map(d => d.prijs)), t = arm ? 'Bouw een doos en verdien muntjes!' : 'Sleep iets naar het park!'; bord(t, arm ? 'Bouwen' : '', ''); hulp.zeg(t);
+    toonMunten(); doel.a = Math.min(doel.a, cam.aspect < 1 ? 66 : 56); grens();
+    const arm = munten() < Math.min(...DECO.map(d => d.prijs)), t = arm ? 'Bouw een doos en verdien muntjes!' : 'Sleep iets naar je dorp!'; bord(t, arm ? 'Bouwen' : '', ''); hulp.zeg(t);
   }
   function kies(k) { gekozen = k; for (const b of $('winkel').children) b.classList.toggle('gekozen', b === k); }
   function kanKopen(d, k) {
@@ -139,20 +190,18 @@
   function volg(s, x, y) {
     mik(x, y); if (!straal.ray.intersectPlane(vloer, punt)) return;
     s.x = Math.round(punt.x - s.d.w / 2); s.z = Math.round(punt.z - s.d.d / 2);
-    // Net naast de rand: schuif het in het park
-    const p = parken.find(p => Math.abs(punt.x - p.x) < 11.5 && Math.abs(punt.z - p.z) < 8);
-    if (p) { s.x = Math.max(p.x - 9, Math.min(p.x + 9 - s.d.w, s.x)); s.z = Math.max(p.z - 5, Math.min(p.z + 5 - s.d.d, s.z)); }
-    s.park = inPark(s.d, s.x, s.z); s.goed = s.park && vrij(s.d, s.x, s.z, s.zelf);
+    const p = dichtbij(s.d, s.x, s.z, 3, s.zelf); if (p) Object.assign(s, p); // klein beetje helpen
+    s.reden = p ? '' : waaromNiet(s.d, s.x, s.z, s.zelf); s.goed = !!p;
     s.g.position.set(s.x + s.d.w / 2, 0.7, s.z + s.d.d / 2); s.v.material.color.set(s.goed ? '#3ddc5b' : '#ff3b3b');
   }
   function laatLos(s) {
     toneel.remove(s.g); s.v.geometry.dispose(); s.v.material.dispose();
-    if (!s.goed) { hulp.oeps(); const t = s.park ? 'Hier staat al iets.' : 'Zet het in het park.'; bord(t); hulp.zeg(t); return false; }
+    if (!s.goed) { hulp.oeps(); const t = s.reden || 'Probeer het ergens anders.'; bord(t); hulp.zeg(t); return false; }
     return true;
   }
   function koop(s) {
     if (!laatLos(s)) return;
-    hulp.bewaar('munten', munten() - s.d.prijs); zetDeco(s.d.id, s.x, s.z); bewaarDeco(); hulp.klik(); hulp.goed(); toonMunten(true); bord(s.d.naam + ' staat er!'); kies(null); r3.shadowMap.needsUpdate = true;
+    hulp.bewaar('munten', munten() - s.d.prijs); zetDeco(s.d.id, s.x, s.z); bewaarDeco(); hulp.klik(); hulp.goed(); toonMunten(true); bord(s.d.naam + ' staat er!'); kies(null); plantBomen(); r3.shadowMap.needsUpdate = true;
   }
   addEventListener('pointermove', e => {
     if (!trek || e.pointerId !== trek.id) return;
@@ -161,7 +210,7 @@
   });
   addEventListener('pointerup', e => {
     if (!trek || e.pointerId !== trek.id) return; const t = trek; trek = null;
-    if (!t.s) { if (kanKopen(t.d, t.k)) { kies(gekozen === t.k ? null : t.k); if (gekozen) { bord('Tik in het park!'); hulp.zeg(t.d.naam); } } return; }
+    if (!t.s) { if (kanKopen(t.d, t.k)) { kies(gekozen === t.k ? null : t.k); if (gekozen) { bord('Tik waar het moet staan!'); hulp.zeg(t.d.naam); } } return; }
     if (e.clientY > $('winkel').getBoundingClientRect().top) { toneel.remove(t.s.g); return; }
     koop(t.s);
   });
@@ -170,8 +219,8 @@
 
   function bouw(ids) {
     for (const o of wereld.children) o.traverse(m => { if (m.isMesh && m.geometry.type !== 'PlaneGeometry') m.geometry.dispose(); });
-    wereld.clear(); plekken = []; autos = []; parken = []; kaders = []; straalLicht = null;
-    const vol = ids.length >= SETS.length, bezet = new Set();
+    wereld.clear(); plekken = []; autos = []; parken = []; bezet = new Set(); bomen = null; straalLicht = null;
+    const vol = ids.length >= SETS.length;
     const lijst = [{ id: 'plein', naam: 'Het plein' }, ...ids.map(id => SETS.find(s => s.id === id))];
     if (!vol) lijst.push({ id: 'leeg', naam: 'Hier is nog plaats!' });
     const straat = new T.MeshStandardMaterial({ color: '#8f96a3', roughness: 1 });
@@ -183,9 +232,7 @@
     for (const p of PARK) if (ids.length >= p.na) {
       const g = new T.Group(), q = { x: p.i * PX, z: p.j * PZ }; bezet.add(p.i + ',' + p.j); parken.push(q); g.position.set(q.x - 8, 0.05, q.z - 4); straten(g);
       const v = new T.Mesh(new T.BoxGeometry(18, 0.06, 10), new T.MeshStandardMaterial({ color: '#b4e873', roughness: 1 })); v.position.set(8, 0, 4); v.receiveShadow = true; g.add(v);
-      const k = new T.Group(), km = new T.MeshBasicMaterial({ color: '#ffe600' });
-      for (const [w, d, x, z] of [[18.6, 0.3, 8, -1.15], [18.6, 0.3, 8, 9.15], [0.3, 10.6, -1.15, 4], [0.3, 10.6, 17.15, 4]]) { const l = new T.Mesh(new T.BoxGeometry(w, 0.3, d), km); l.position.set(x, 0.1, z); k.add(l); }
-      k.visible = versier; kaders.push(k); g.add(k); wereld.add(g);
+      wereld.add(g);
     }
     lijst.forEach((s, i) => {
       const [ci, cj] = plots[i], g = new T.Group(), beweegt = new T.Group(); bezet.add(ci + ',' + cj);
@@ -207,14 +254,6 @@
       straten(g); wereld.add(g); g.updateMatrixWorld(true);
       plekken.push({ s, g, beweegt, dans: 0, doos: new T.Box3(new T.Vector3(ci * PX - 8, 0, cj * PZ - 4), new T.Vector3(ci * PX + 8, Math.max(2, s.stappen ? Math.max(...s.stappen.flatMap(q => q.slice(1)).map(b => b.y + vorm(b.t).h)) * BLOK.PL : 4), cj * PZ + 4)), x: ci * PX, z: cj * PZ });
     });
-    // Bomen op de lege stukken errond, altijd op dezelfde plaats
-    const bomen = [];
-    for (const [ci, cj] of cellen) if (!bezet.has(ci + ',' + cj)) for (let k = 0; k < 3; k++) {
-      const r = Math.abs(Math.sin(ci * 12.9 + cj * 78.2 + k * 37.7) * 43758.5) % 1, q = Math.abs(Math.sin(ci * 39.3 + cj * 11.1 + k * 83.1) * 24634.6) % 1;
-      const x = Math.round(ci * PX + (k - 1) * 6 + (r - 0.5) * 3), z = Math.round(cj * PZ + (q - 0.5) * 6);
-      for (const b of boompje) bomen.push({ ...b, x: b.x + x, z: b.z + z });
-    }
-    if (bomen.length) wereld.add(samen(bomen));
     // Hoe groter het dorp, hoe meer auto's
     const kl = ['rood', 'blauw', 'geel', 'roze', 'paars'];
     for (let i = 0; i < Math.min(5, 1 + Math.floor(ids.length / 4)); i++) {
@@ -277,7 +316,7 @@
     const op = e => { const v = vingers.get(e.pointerId); vingers.delete(e.pointerId); if (vingers.size === 2) spreiding = span(); 
       if (pakt?.s) {
         const o = pakt, s = o.s; pakt = null; delete o.s; o.g.visible = true;
-        if (e.type === 'pointercancel') toneel.remove(s.g); else if (laatLos(s)) { haalWeg(o); zetDeco(o.i, s.x, s.z); bewaarDeco(); hulp.klik(); r3.shadowMap.needsUpdate = true; }
+        if (e.type === 'pointercancel') toneel.remove(s.g); else if (laatLos(s)) { haalWeg(o); zetDeco(o.i, s.x, s.z); bewaarDeco(); hulp.klik(); plantBomen(); r3.shadowMap.needsUpdate = true; }
         return;
       }
       pakt = null;
@@ -297,7 +336,7 @@
       if (gekozen) { const s = schaduw(type(gekozen.dataset.id)); volg(s, x, y); return koop(s); }
       const o = raakDeco(x, y); if (!o) return;
       hulp.klik(); hulp.zeg(o.d.naam); bord(o.d.naam, 'Weghalen', null);
-      $('bord').children[1].onclick = () => { if (!staan.includes(o)) return; haalWeg(o); bewaarDeco(); hulp.bewaar('munten', munten() + o.d.prijs); toonMunten(true); hulp.klik(); bord('Je krijgt je muntjes terug!'); r3.shadowMap.needsUpdate = true; };
+      $('bord').children[1].onclick = () => { if (!staan.includes(o)) return; haalWeg(o); bewaarDeco(); hulp.bewaar('munten', munten() + o.d.prijs); toonMunten(true); hulp.klik(); bord('Je krijgt je muntjes terug!'); plantBomen(); r3.shadowMap.needsUpdate = true; };
       return;
     }
     mik(x, y); let best = null, afst = 1e9;
@@ -324,6 +363,7 @@
     dicht() { open = false; },
     // Alleen voor de test
     plekken: () => plekken.map(p => { const v = $('dorpDoek').getBoundingClientRect(); punt.set(p.x, 1, p.z).project(cam); return { id: p.s.id, x: v.left + ((punt.x + 1) / 2) * v.width, y: v.top + ((1 - punt.y) / 2) * v.height }; }),
+    naar: (x, z, a = 50) => { Object.assign(doel, { x, z, a }); Object.assign(kijk, doel); richt(); },
     park: (n = 0, dx = 0, dz = 0) => { const v = $('dorpDoek').getBoundingClientRect(); punt.set(parken[n].x + dx, 0, parken[n].z + dz).project(cam); return { x: v.left + ((punt.x + 1) / 2) * v.width, y: v.top + ((1 - punt.y) / 2) * v.height }; },
     info: () => ({ driehoeken: r3.info.render.triangles, tekenbeurten: r3.info.render.calls }),
   };
