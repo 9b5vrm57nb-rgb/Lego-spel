@@ -40,6 +40,8 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await naar(p, 'trein'); const t = await p.evaluate(() => TESTPLEK()); await p.locator(`.blokje[data-s="${t.s}"]`).press('Enter'); await p.waitForSelector('#beloning:not([hidden])');
     eis(await p.locator('#beloning span').textContent() === 'Nieuwe sticker!', 'set afwerken geeft een nieuwe sticker'); await foto(p, 'beloning');
     await p.click('#opnieuw'); await p.click('#naarHuis'); await p.waitForTimeout(900); eis(await p.locator('#tel').textContent() === '2/25', 'opnieuw bouwen houdt de sticker');
+    const rij = pg => pg.evaluate(() => { const y = [...document.querySelectorAll('.doos')].map(k => k.offsetTop); return y.filter(v => v === y[0]).length; });
+    eis(await rij(p) === 2, 'telefoon: 2 dozen op een rij'); await p.setViewportSize({ width: 820, height: 1100 }); eis(await rij(p) === 3, 'tablet: 3 dozen op een rij'); await p.waitForTimeout(900); eis(await p.evaluate(() => [...document.querySelectorAll('.verzamel button')].every(k => { const r = [...k.children].map(c => c.getBoundingClientRect()), b = k.getBoundingClientRect(); return r.every((q, i) => q.left >= b.left && q.right <= b.right && r.every((w, j) => j <= i || q.bottom <= w.top + 1 || q.right <= w.left + 1)); })), 'knoppen overlappen niet op een tablet'); await foto(p, 'thuis-tablet'); await p.setViewportSize({ width: 390, height: 700 }); await p.waitForTimeout(300);
     await foto(p, 'thuis-smal'); await p.reload(); await naar(p, 'dorp'); await foto(p, 'dorp-klein');
     eis(await p.evaluate(() => DORP.plekken().length) === 4, 'dorp heeft een plein, twee sets en een lege plek');
     const w = await p.evaluate(() => DORP.plekken().find(x => x.id === 'trein')); await p.mouse.click(w.x, w.y);
