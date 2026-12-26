@@ -2243,6 +2243,15 @@
     },
   ];
 
+  // Groepen op het beginscherm. Elke set hoort in precies 1 groep; plaatje = de set op de knop.
+  const GROEPEN = [
+    { id: 'dieren', naam: 'Dieren', kleur: '#2f9e44', plaatje: 'olifant', sets: ['dino', 'poes', 'olifant', 'pinguin', 'giraf', 'uil', 'schildpad', 'leeuw', 'kikker', 'krokodil', 'hond', 'flamingo', 'walvis', 'kameel', 'bijen'] },
+    { id: 'voertuigen', naam: 'Voertuigen', kleur: '#1c6fd6', plaatje: 'brandweer', sets: ['ijskar', 'brandweer', 'boot', 'trein', 'heli', 'race', 'graaf', 'ziekenwagen', 'duikboot', 'camper', 'vliegtuig', 'tractor', 'vuilniswagen'] },
+    { id: 'sprookjes', naam: 'Sprookjes', kleur: '#c2378f', plaatje: 'eenhoorn', sets: ['eenhoorn', 'kasteel', 'draak', 'zeemeermin', 'kabouter', 'koets'] },
+    { id: 'huizen', naam: 'Huizen', kleur: '#c2501a', plaatje: 'boerderij', sets: ['boerderij', 'speeltuin', 'vuurtoren', 'poppenhuis', 'pizzeria', 'spookhuis'] },
+    { id: 'ruimte', naam: 'Ruimte en feest', kleur: '#5b3fd1', plaatje: 'raket', sets: ['raket', 'robot', 'ufo', 'taart', 'sneeuwpop'] },
+  ];
+
   // Speciale stickers: na elke 5 afgewerkte sets. Ze staan ook op het plein in het dorp.
   const PRIJZEN = [
     { bij: 5, naam: 'Gouden ster', blokken: [B('2x2', 'geel', 0, 0, 1), B('2x2', 'wit', 0, 0, 4, { p: 'ster', f: 'z' }), B('c2', 'geel', 0, 0, 7)] },
@@ -2280,6 +2289,6 @@
     }
     return uit;
   }
-  const api = { SETS, PRIJZEN, maat, noppen };
+  const api = { SETS, PRIJZEN, GROEPEN, maat, noppen };
   if (typeof module !== 'undefined') module.exports = api; else root.BOUW = api;
 })(this);

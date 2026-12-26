@@ -1,5 +1,5 @@
 // Controleert elke set: genoeg stappen, niets botst, alles klikt vast en is van bovenaf te plaatsen.
-const { SETS, maat, noppen } = require('../sets.js');
+const { SETS, GROEPEN, maat, noppen } = require('../sets.js');
 let fout = 0;
 const meld = (...a) => { fout++; console.log('FOUT', ...a); };
 for (const s of SETS) {
@@ -33,5 +33,7 @@ for (const s of SETS) {
   });
   console.log(`${s.naam}: ${s.stappen.length} stappen, ${n} blokjes`);
 }
+for (const s of SETS) { const n = GROEPEN.filter(g => g.sets.includes(s.id)).length; if (n !== 1) meld(s.id, 'zit in', n, 'groepen in plaats van 1'); }
+for (const g of GROEPEN) for (const id of [...g.sets, g.plaatje]) if (!SETS.some(s => s.id === id)) meld('groep', g.id, 'kent geen set', id);
 console.log(fout ? fout + ' fouten' : 'Alles past');
 process.exit(fout ? 1 : 0);

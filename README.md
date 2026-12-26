@@ -73,12 +73,13 @@ Voeg nieuwe sets en versiering altijd achteraan toe: de bewaarcode gebruikt hun 
 
 ## Een set toevoegen
 
-Alle sets staan in `sets.js`, met bovenaan de uitleg. Controleer daarna:
+Alle sets staan in `sets.js`, met bovenaan de uitleg. Zet een nieuwe set ook in een groep bij `GROEPEN`. Controleer daarna:
 
 ```
 node test/check.js            # past alles en zit alles vast?
 node test/speel.js dino       # speelt een set helemaal uit (Playwright nodig)
 node test/speel.js regels     # foute blokjes, stap terug, bewaren
+node test/speel.js groepen    # groepen op het beginscherm
 node test/speel.js verzamel   # stickerboek en dorp
 node test/speel.js versier    # muntjes, versieren en nacht
 node test/speel.js lichtjes   # veel lichtjes overal in het dorp

@@ -96,7 +96,14 @@ button.munt{cursor:pointer}
 #thuis header{margin-bottom:20px}
 #thuis h1{font-size:clamp(44px,8vw,76px)}
 #thuis header p{font-size:22px}
-#dozen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#groepen{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:22px}
+#groepen button{background:#fff;border-radius:18px;padding:6px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:clamp(15px,1.9vw,20px);line-height:1.05;box-shadow:0 5px 0 rgba(0,0,0,.2);color:var(--inkt)}
+#groepen button[aria-pressed=true]{background:var(--set);color:#fff;transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#groepen img,#groepen svg{width:min(100%,92px);aspect-ratio:1;object-fit:contain}
+#groepen span{flex:1;display:grid;place-items:center;text-align:center}
+#dozen h2{font-size:clamp(24px,3.4vw,34px);margin:26px 0 12px}
+#dozen section:first-child h2{margin-top:0}
+.rooster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .doos{position:relative;display:flex;flex-direction:column;text-align:left;padding:0;border-radius:22px;overflow:hidden;background:var(--set);color:#fff;box-shadow:0 8px 0 var(--donker);transition:transform .15s}
 .doos:hover{transform:translateY(-4px)}
 .doos:active{transform:translateY(6px);box-shadow:0 2px 0 var(--donker)}
@@ -170,7 +177,8 @@ button.munt{cursor:pointer}
   #feest div{display:grid;grid-template-columns:1fr 1fr}#feest .knop{padding:8px 10px}
   #stickersDorp{padding:8px 14px}
   #thuis{padding-inline:14px}
-  #dozen{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #groepen{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#groepen img,#groepen svg{width:68px}
+  .rooster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .doos{border-radius:18px;box-shadow:0 5px 0 var(--donker)}
 }
 @media(orientation:landscape) and (max-height:480px){

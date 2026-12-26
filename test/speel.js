@@ -1,5 +1,5 @@
 // Speelt elke set helemaal uit door elk blokje echt te slepen (of te tikken).
-// Gebruik: node test/speel.js <naam van een set|regels|verzamel|versier|lichtjes|overzet|zoom> [map voor schermafbeeldingen]
+// Gebruik: node test/speel.js <naam van een set|regels|verzamel|groepen|versier|lichtjes|overzet|zoom> [map voor schermafbeeldingen]
 // Start ze gerust naast elkaar; raket draait met animaties aan, de rest zonder (sneller).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -40,7 +40,7 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await naar(p, 'trein'); const t = await p.evaluate(() => TESTPLEK()); await p.locator(`.blokje[data-s="${t.s}"]`).press('Enter'); await p.waitForSelector('#beloning:not([hidden])');
     eis(await p.locator('#beloning span').textContent() === 'Nieuwe sticker!', 'set afwerken geeft een nieuwe sticker'); await foto(p, 'beloning');
     await p.click('#opnieuw'); await p.click('#naarHuis'); await p.waitForTimeout(900); eis(await p.locator('#tel').textContent() === '2/' + sets.length, 'opnieuw bouwen houdt de sticker');
-    const rij = pg => pg.evaluate(() => { const y = [...document.querySelectorAll('.doos')].map(k => k.offsetTop); return y.filter(v => v === y[0]).length; });
+    const rij = pg => pg.evaluate(() => { return getComputedStyle(document.querySelector('.rooster')).gridTemplateColumns.split(' ').length; });
     eis(await rij(p) === 2, 'telefoon: 2 dozen op een rij'); await p.setViewportSize({ width: 820, height: 1100 }); eis(await rij(p) === 3, 'tablet: 3 dozen op een rij'); await p.waitForTimeout(900); eis(await p.evaluate(() => [...document.querySelectorAll('.verzamel button')].every(k => { const r = [...k.children].map(c => c.getBoundingClientRect()), b = k.getBoundingClientRect(); return r.every((q, i) => q.left >= b.left && q.right <= b.right && r.every((w, j) => j <= i || q.bottom <= w.top + 1 || q.right <= w.left + 1)); })), 'knoppen overlappen niet op een tablet'); await foto(p, 'thuis-tablet'); await p.setViewportSize({ width: 390, height: 700 }); await p.waitForTimeout(300);
     await foto(p, 'thuis-smal'); await p.reload(); await naar(p, 'dorp'); await foto(p, 'dorp-klein');
     eis(await p.evaluate(() => DORP.plekken().length) === 4, 'dorp heeft een plein, twee sets en een lege plek');
@@ -116,6 +116,17 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     const na = await p.evaluate(() => JSON.parse(localStorage.getItem('bouw.deco'))); eis(JSON.stringify(na) === JSON.stringify(deco), deco.length + ' lichtjes en versieringen blijven op hun plek');
     console.log(JSON.stringify(await p.evaluate(() => DORP.info()))); await p.evaluate(() => DORP.naar(8, 2, 72)); await p.waitForTimeout(500); await foto(p, 'lichtjes');
     await p.click('#nacht'); await p.click('#versier'); await p.waitForTimeout(600); await foto(p, 'lichtwinkel');
+  }
+  if (wie === 'groepen') {
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const { SETS: sets, GROEPEN: gr } = require('../sets.js'), p = await nieuw(390, 780), dozen = () => p.locator('.doos').count(), titels = () => p.locator('#dozen h2').allTextContents();
+    eis(await dozen() === sets.length && (await titels()).join() === gr.map(g => g.naam).join(), 'alles toont elke set, per groep'); await foto(p, 'groepen-smal');
+    for (const g of gr) { await p.click(`#groepen [data-id=${g.id}]`); eis(await dozen() === g.sets.length, `${g.naam}: ${g.sets.length} dozen`); }
+    await p.evaluate(() => { localStorage.setItem('bouw.leeuw', 7); localStorage.setItem('bouw.trein', 3); localStorage.setItem('bouw.groep', '"dieren"'); }); await p.reload(); await p.waitForSelector('.doos');
+    eis((await titels()).join() === 'Verder bouwen,Dieren' && (await p.locator('.doos strong').first().textContent()) === 'Leeuw Leo', 'groep wordt onthouden en begonnen doos staat bovenaan'); await p.waitForTimeout(500); await foto(p, 'groepen-dieren');
+    await p.click('#groepen [data-id=""]'); eis(await dozen() === sets.length && (await p.locator('.rooster').first().locator('.doos').count()) === 2, 'alles: 2 begonnen dozen bovenaan, geen dubbele');
+    await p.evaluate(() => scrollTo(0, 1500)); await p.waitForTimeout(600); await p.locator('.doos', { hasText: 'Flamingo Fien' }).click(); await p.waitForSelector('.blokje'); await p.click('#naarHuis'); await p.waitForTimeout(500); eis(await p.evaluate(() => scrollY) > 800, 'terug op dezelfde plaats in de lijst');
+    await p.setViewportSize({ width: 820, height: 1100 }); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(900); await foto(p, 'groepen-tablet');
   }
   if (wie === 'overzet') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };

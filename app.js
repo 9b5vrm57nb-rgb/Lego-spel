@@ -1,5 +1,5 @@
 {
-  const { SETS, PRIJZEN, maat } = BOUW, { dansStand, sticker, PL, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel } = BLOK, T = THREE;
+  const { SETS, PRIJZEN, GROEPEN, maat } = BOUW, { dansStand, sticker, PL, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel } = BLOK, T = THREE;
   const $ = id => document.getElementById(id);
   const rustig = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -310,16 +310,33 @@
     $('telMunt').textContent = lees('munten', 0);
     $('tel').textContent = klaarLijst.length + '/' + SETS.length;
     kijkDoos.disconnect();
-    $('dozen').replaceChildren(...SETS.map(s => {
-      const k = document.createElement('button'), n = lees(s.id, 0); k.className = 'doos'; kleurSet(k, s);
-      k.innerHTML = '<span class="plaat"><img alt=""></span><span class="naam"><strong></strong></span>';
-      k.tekenDoos = () => { s.foto = s.foto || knip(s.stappen.flatMap(x => x.slice(1)), [], 900, 640, s.yaw - 6, 20, null, 0.86); k.querySelector('img').src = s.foto; };
-      k.querySelector('strong').textContent = s.naam;
-      if (n > 0) { const b = document.createElement('span'); b.className = 'bezig'; b.textContent = n >= s.stappen.length ? 'Klaar!' : `Stap ${n + 1}`; k.append(b); }
-      k.addEventListener('click', () => { location.hash = s.id; });
+    const groep = GROEPEN.find(g => g.id === lees('groep', '')), bezig = s => { const n = lees(s.id, 0); return n > 0 && n < s.stappen.length; };
+    const keuze = [null, ...GROEPEN].map(g => {
+      const k = document.createElement('button'), t = document.createElement('span'); t.textContent = g ? g.naam : 'Alles';
+      k.dataset.id = g ? g.id : ''; k.style.setProperty('--set', g ? g.kleur : '#2a1c4a'); k.setAttribute('aria-pressed', g === (groep || null));
+      if (g) { const im = new Image(); im.alt = ''; im.src = stickerVan(SETS.find(s => s.id === g.plaatje), true); k.append(im); }
+      else k.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#e8312a"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#ffb800"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#2f9e44"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#2f7bea"/></svg>';
+      k.append(t); k.addEventListener('click', () => { bewaar('groep', k.dataset.id); toon(520, 0, 0.06); zeg(t.textContent); toonDozen(); $('groepen').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); });
       return k;
+    });
+    $('groepen').replaceChildren(...keuze);
+    // Eerst waar ze aan bezig is, dan de rest per groep
+    const van = g => g.sets.map(id => SETS.find(s => s.id === id)), alle = groep ? van(groep) : SETS, open = alle.filter(bezig);
+    const vakken = [...(open.length ? [['Verder bouwen', open]] : []), ...(groep ? [groep] : GROEPEN).map(g => [g.naam, van(g).filter(s => !open.includes(s))])].filter(([, l]) => l.length);
+    $('dozen').replaceChildren(...vakken.map(([titel, lijst]) => {
+      const vak = document.createElement('section'), h = document.createElement('h2'), rooster = document.createElement('div'); h.textContent = titel; rooster.className = 'rooster';
+      rooster.append(...lijst.map(doos)); vak.append(h, rooster); return vak;
     }));
-    for (const k of $('dozen').children) kijkDoos.observe(k);
+    for (const k of document.querySelectorAll('.doos')) kijkDoos.observe(k);
+  }
+  function doos(s) {
+    const k = document.createElement('button'), n = lees(s.id, 0); k.className = 'doos'; kleurSet(k, s);
+    k.innerHTML = '<span class="plaat"><img alt=""></span><span class="naam"><strong></strong></span>';
+    k.tekenDoos = () => { s.foto = s.foto || knip(s.stappen.flatMap(x => x.slice(1)), [], 900, 640, s.yaw - 6, 20, null, 0.86); k.querySelector('img').src = s.foto; };
+    k.querySelector('strong').textContent = s.naam;
+    if (n > 0) { const b = document.createElement('span'); b.className = 'bezig'; b.textContent = n >= s.stappen.length ? 'Klaar!' : `Stap ${n + 1}`; k.append(b); }
+    k.addEventListener('click', () => { location.hash = s.id; });
+    return k;
   }
   function toonBoek(s) {
     $('boekNaam').textContent = s.naam;
@@ -377,7 +394,9 @@
     $('vorige').hidden = !lees('vorig', null);
     if (code) stelVoor(code);
   }
+  let thuisHoogte = 0; // waar ze was in de lijst met dozen
   function route() {
+    if (!$('thuis').hidden) thuisHoogte = scrollY;
     const over = /^#over-(.+)$/.exec(location.hash);
     if (over) history.replaceState(null, '', location.pathname + location.search + '#bewaren');
     const [id, deel] = location.hash.slice(1).split('-'), s = SETS.find(x => x.id === id);
@@ -388,7 +407,7 @@
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
     if (sleep) { los.remove(sleep.g); sleep = null; }
     scrollTo(0, 0);
-    if (!s) { clearTimeout(wissel); wissel = 0; set = null; if (dorp) return DORP.open(klaarLijst, { zeg, goed, oeps, klik, rustig, lees, bewaar }, id === 'winkel'); if (opslag) return toonBewaren(over && over[1]); return boekje ? toonStickers() : toonDozen(); }
+    if (!s) { clearTimeout(wissel); wissel = 0; set = null; if (dorp) return DORP.open(klaarLijst, { zeg, goed, oeps, klik, rustig, lees, bewaar }, id === 'winkel'); if (opslag) return toonBewaren(over && over[1]); if (boekje) return toonStickers(); toonDozen(); return scrollTo(0, thuisHoogte); }
     kleurSet($(deel ? 'boek' : 'bouwen'), s); deel ? toonBoek(s) : laadSet(s);
   }
   addEventListener('hashchange', route);
