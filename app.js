@@ -7,6 +7,15 @@
   for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
+  // --- Op het beginscherm en zonder internet (sw.js) ---
+  let vraagInstallatie = null; const isApp = matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone === true;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); vraagInstallatie = e; $('installeer').hidden = false; });
+  addEventListener('appinstalled', () => { vraagInstallatie = null; $('installeer').hidden = true; });
+  // Niet in een ingesloten pagina, en tijdens het testen op localhost alleen met ?sw
+  if ('serviceWorker' in navigator && window.self === window.top && location.protocol.startsWith('http') && (location.hostname !== 'localhost' || /[?&]sw\b/.test(location.search))) {
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('offline').textContent = 'Klaar: dit toestel kan het spel nu ook zonder internet spelen.'; }).catch(() => {});
+  }
+
   // --- Bewaren op dit toestel ---
   const lees = (k, d) => { try { const v = JSON.parse(localStorage.getItem('bouw.' + k)); return v ?? d; } catch { return d; } };
   const bewaar = (k, v) => { try { localStorage.setItem('bouw.' + k, JSON.stringify(v)); } catch {} };
@@ -421,7 +430,7 @@
       let ok = false; try { ok = (await fetch(f, { cache: 'reload' })).ok; } catch {}
       balkje.style.transform = `scaleX(${++n / alles.length})`; return ok;
     }));
-    if (klaarMet.some(Boolean)) return location.reload();
+    if (klaarMet.some(Boolean)) { try { (await navigator.serviceWorker?.getRegistration())?.update().catch(() => {}); } catch {} return location.reload(); }
     tekst.textContent = 'Geen internet. Probeer straks nog eens.'; balkje.style.transform = ''; k.disabled = false;
   };
   $('naarHuis').onclick = $('andere').onclick = () => { location.hash = ''; };
@@ -431,6 +440,8 @@
     try { await navigator.clipboard.writeText($('code').value); $('kopieMelding').textContent = 'Gekopieerd!'; }
     catch { $('code').focus(); $('code').select(); $('kopieMelding').textContent = 'Kopieer de geselecteerde tekst hieronder.'; }
   };
+  $('installeren').hidden = isApp || window.self !== window.top;
+  $('installeer').onclick = () => { vraagInstallatie?.prompt(); vraagInstallatie = null; $('installeer').hidden = true; };
   $('gebruik').onclick = () => stelVoor($('plak').value);
   $('vraagJa').onclick = () => voorstel && neemOver(voorstel);
   $('vraagNee').onclick = () => { voorstel = null; $('vraag').hidden = true; };

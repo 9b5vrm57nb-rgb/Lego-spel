@@ -1,11 +1,11 @@
 // Speelt elke set helemaal uit door elk blokje echt te slepen (of te tikken).
-// Gebruik: node test/speel.js <naam van een set|regels|verzamel|groepen|versier|lichtjes|overzet|zoom> [map voor schermafbeeldingen]
+// Gebruik: node test/speel.js <naam van een set|regels|verzamel|groepen|versier|lichtjes|overzet|offline|zoom> [map voor schermafbeeldingen]
 // Start ze gerust naast elkaar; raket draait met animaties aan, de rest zonder (sneller).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const map = path.join(__dirname, '..'), wie = process.argv[2], uit = process.argv[3];
-const soort = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': soort[path.extname(f)] || 'text/plain' }); r.end(d); }); });
+const map = process.env.MAP || path.join(__dirname, '..'), wie = process.argv[2], uit = process.argv[3];
+const soort = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => { const f = path.join(map, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': soort[path.extname(f)] || 'text/plain' }); r.end(d); }); });
 (async () => {
   await new Promise(k => srv.listen(0, k));
   const url = `http://localhost:${srv.address().port}/`, br = await chromium.launch(), fouten = [];
@@ -127,6 +127,19 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await p.click('#groepen [data-id=""]'); eis(await dozen() === sets.length && (await p.locator('.rooster').first().locator('.doos').count()) === 2, 'alles: 2 begonnen dozen bovenaan, geen dubbele');
     await p.evaluate(() => scrollTo(0, 1500)); await p.waitForTimeout(600); await p.locator('.doos', { hasText: 'Flamingo Fien' }).click(); await p.waitForSelector('.blokje'); await p.click('#naarHuis'); await p.waitForTimeout(500); eis(await p.evaluate(() => scrollY) > 800, 'terug op dezelfde plaats in de lijst');
     await p.setViewportSize({ width: 820, height: 1100 }); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(900); await foto(p, 'groepen-tablet');
+  }
+  if (wie === 'offline') { // best met MAP=<map van bouw-site.sh>: dan test je de echte site
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const c = await br.newContext({ viewport: { width: 820, height: 1100 }, reducedMotion: 'reduce' }), p = await c.newPage(), buiten = []; p.on('pageerror', e => fouten.push(e.message)); p.on('request', r => { if (!/^(data|blob):/.test(r.url()) && !r.url().startsWith(url)) buiten.push(r.url()); });
+    await p.goto(url + '?sw'); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 });
+    eis(!buiten.length, 'niets wordt van een andere site geladen ' + buiten); eis(await p.evaluate(async () => (await document.fonts.load('800 20px "Baloo 2"')).length) > 0, 'lettertype zit in het spel');
+    const m = await p.evaluate(async () => { const m = await (await fetch('manifest.webmanifest')).json(); for (const i of m.icons) { const im = new Image(); im.src = i.src; await im.decode(); if (im.naturalWidth + 'x' + im.naturalHeight !== i.sizes) throw new Error(i.src); } return m; }); eis(m.icons.length === 3, 'iconen kloppen');
+    srv.closeAllConnections(); await new Promise(k => srv.close(k)); await c.setOffline(true);
+    await p.goto(url + '?iets#dino'); await p.waitForSelector('.blokje'); const u = await p.evaluate(() => TESTPLEK()); await p.locator(`.blokje[data-s="${u.s}"]`).press('Enter'); await p.waitForTimeout(800); eis((await p.evaluate(() => TESTPLEK())).stap === 1, 'bouwen zonder internet');
+    await p.evaluate(() => { location.hash = 'dorp'; }); await p.waitForTimeout(1200); eis(await p.evaluate(() => DORP.plekken().length) === 2, 'dorp zonder internet');
+    await p.evaluate(() => { location.hash = ''; }); await p.waitForTimeout(400); await p.click('#vernieuw'); await p.waitForTimeout(800); eis(/Geen internet/.test(await p.locator('#vernieuw').textContent()), 'vernieuwen zegt dat er geen internet is'); await p.reload(); await p.waitForSelector('.doos');
+    await p.evaluate(() => { location.hash = 'bewaren'; }); await p.waitForTimeout(600); await foto(p, 'ouders');
+    console.log(fouten.length ? 'FOUTEN: ' + fouten.join('\n') : 'Geen fouten'); await br.close(); process.exit(fouten.length ? 1 : 0);
   }
   if (wie === 'overzet') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };

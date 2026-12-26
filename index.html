@@ -5,7 +5,13 @@
 <title>Bouw maar!</title>
 <meta name="claude:search" content="Bouwspel met blokjes voor kleuters, in het Nederlands. Kies een van vijfenveertig bouwsets (zoals dino, raket, eenhoorn, kasteel, trein, zeemeermin, helikopter, draak, sneeuwpop), volg de handleiding met plaatjes stap voor stap en sleep de juiste 3D-blokjes op hun plek. Kleurrijk speelgoedspel met voorleesstem, een stickerboek en een eigen dorp dat groeit en dat je met muntjes versiert.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconen/icoon-192.png">
+<link rel="apple-touch-icon" href="iconen/icoon-180.png">
+<meta name="theme-color" content="#ffd21f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bouw maar!">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,7 +25,7 @@
   </div>
   <div id="groepen" role="group" aria-label="Soort dozen"></div>
   <div id="dozen"></div>
-  <p class="ouders"><a href="#bewaren">Voor ouders: dorp en stickers bewaren</a></p>
+  <p class="ouders"><a href="#bewaren">Voor ouders: op het beginscherm zetten en bewaren</a></p>
 </main>
 
 <main id="bouwen" hidden>
@@ -62,8 +68,14 @@
 </main>
 
 <main id="bewaren" hidden>
-  <nav class="balk"><button id="bewarenUit" class="rond" aria-label="Terug naar de dozen"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><h1>Dorp bewaren</h1></nav>
+  <nav class="balk"><button id="bewarenUit" class="rond" aria-label="Terug naar de dozen"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><h1>Voor ouders</h1></nav>
   <section id="vraag" hidden><h2>Dit dorp overnemen?</h2><p id="vraagTekst"></p><div class="rij"><button id="vraagJa" class="knop">Overnemen</button><button id="vraagNee" class="knop">Toch niet</button></div></section>
+  <section id="installeren"><h2>Op het beginscherm zetten</h2>
+    <p>Dan krijgt het spel een eigen icoon, het volledige scherm, en werkt het ook zonder internet.</p>
+    <div class="rij"><button id="installeer" class="knop" hidden>Zet op het beginscherm</button></div>
+    <p><b>iPad of iPhone:</b> open deze pagina in Safari, tik op het deelknopje (vierkant met pijl omhoog) en kies <b>Zet op beginscherm</b>. Heeft je kind al gebouwd? Kopieer dan eerst de code hieronder en plak hem daarna in het nieuwe icoontje, want dat heeft een eigen geheugen.</p>
+    <p><b>Android:</b> open het menu van Chrome (drie puntjes) en kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>. Het dorp gaat vanzelf mee.</p>
+    <p id="offline"></p></section>
   <section><h2>Naar een ander toestel</h2>
     <p id="qrUitleg">Scan deze code met het andere toestel, of kopieer de link en stuur hem naar jezelf.</p>
     <div id="qr"></div>
@@ -74,6 +86,7 @@
     <p>Plak hier de link of de code. Staat het spel als icoontje op het beginscherm van een iPad of iPhone? Open het icoontje en plak de code daar, want het icoontje heeft een eigen geheugen.</p>
     <textarea id="plak" rows="3" aria-label="Code plakken" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     <div class="rij"><button id="gebruik" class="knop">Bekijk dit dorp</button><span id="plakMelding" aria-live="polite"></span></div></section>
+  <section><h2>Privacy</h2><p>Geen reclame, geen aankopen, geen accounts. Het spel verstuurt niets over je kind: alles wat het bouwt, blijft op dit toestel.</p></section>
   <section id="vorige" hidden><h2>Vergist?</h2><p>Het dorp dat hiervoor op dit toestel stond, is nog bewaard.</p><div class="rij"><button id="vorigeTerug" class="knop">Zet het vorige dorp terug</button></div></section>
 </main>
 

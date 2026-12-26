@@ -52,7 +52,7 @@ Een bouwspel met blokjes voor kinderen vanaf 5 jaar. Kies een doos, kijk naar he
 
 ## Spelen
 
-Open `index.html` in een browser. Er is geen installatie nodig.
+Open `index.html` in een browser. Er is geen installatie nodig. Online kan je het spel ook op het beginscherm van een tablet of telefoon zetten: dan werkt het zonder internet. De uitleg staat in het spel bij **Voor ouders**.
 
 - **Lampje**: toont met een gele vlek waar het blokje moet. Uitzetten maakt het moeilijker.
 - **Luidspreker**: leest elke stap voor, als het toestel een Nederlandse stem heeft.
@@ -83,6 +83,7 @@ node test/speel.js groepen    # groepen op het beginscherm
 node test/speel.js verzamel   # stickerboek en dorp
 node test/speel.js versier    # muntjes, versieren en nacht
 node test/speel.js lichtjes   # veel lichtjes overal in het dorp
+./bouw-site.sh /tmp/site proef123 && MAP=/tmp/site node test/speel.js offline   # zonder internet
 node test/speel.js overzet    # bewaarcode
 node test/speel.js zoom       # pagina zoomt niet in, winkel met de vinger
 ```

@@ -1,3 +1,5 @@
+@font-face{font-family:"Baloo 2";font-weight:600;font-display:swap;src:url(fonts/baloo-2-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fonts/baloo-2-latin-800-normal.woff2) format("woff2")}
 :root{color-scheme:light;--set:#ffc21a;--donker:#6b4700;--inkt:#2a1c4a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -71,7 +73,7 @@ button.munt{cursor:pointer}
 #bewaren{min-height:100%;padding:12px 20px 40px;background:#fff}
 #bewaren>*{max-width:760px;margin-inline:auto}
 #bewaren h1{font-size:clamp(28px,5vw,44px)}#bewaren h2{font-size:26px;margin-bottom:6px}
-#bewaren section{margin-top:26px}#bewaren .rond{background:#ffd21f}
+#bewaren section{margin-top:26px}#bewaren p+p{margin-top:10px}#bewaren b{font-weight:800}#bewaren .rond{background:#ffd21f}
 #bewaren .knop{background:#ffd21f}#vraagNee{background:#e9e4f2!important}
 #vraag{background:#e3d6fb;border-radius:22px;padding:18px}
 .rij{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-block:12px}
