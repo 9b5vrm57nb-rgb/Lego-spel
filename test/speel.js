@@ -1,5 +1,5 @@
 // Speelt elke set helemaal uit door elk blokje echt te slepen (of te tikken).
-// Gebruik: node test/speel.js <naam van een set|regels|verzamel|versier|overzet> [map voor schermafbeeldingen]
+// Gebruik: node test/speel.js <naam van een set|regels|verzamel|versier|overzet|zoom> [map voor schermafbeeldingen]
 // Start ze gerust naast elkaar; raket draait met animaties aan, de rest zonder (sneller).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -73,6 +73,30 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await sleep('molen', -5, 0); await p.click('#versier'); await p.click('#nacht'); await p.click('#kleiner'); await p.click('#kleiner'); await wacht(p, 900); await foto(p, 'nacht');
     const tempo = () => p.evaluate(() => new Promise(k => { let n = 0; const t = performance.now(), f = () => (++n === 6 ? k(Math.round((performance.now() - t) / 6)) : requestAnimationFrame(f)); requestAnimationFrame(f); }));
     const nachtMs = await tempo(); await p.click('#nacht'); console.log(`ms per beeld in deze testbrowser: nacht ${nachtMs}, dag ${await tempo()}`);
+  }
+  if (wie === 'zoom') {
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const c = await br.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }), p = await c.newPage(); await p.route(/^https:/, r => r.abort()); p.on('pageerror', e => fouten.push(e.message));
+    const cdp = await c.newCDPSession(p), schaal = () => p.evaluate(() => visualViewport.scale);
+    // echte vingers: elke lijst punten is wat er op dat moment het scherm raakt
+    const raak = (type, ...pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt.map(([x, y], id) => ({ x, y, id })) });
+    const veeg = async (x, y, x2, y2) => { await raak('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await raak('touchMove', [x + ((x2 - x) * i) / 8, y + ((y2 - y) * i) / 8]); await p.waitForTimeout(16); } await raak('touchEnd'); await p.waitForTimeout(400); };
+    const knijp = async (x, y) => { await raak('touchStart', [x - 15, y]); await raak('touchStart', [x - 15, y], [x + 15, y]); for (let i = 1; i <= 8; i++) { await raak('touchMove', [x - 15 - i * 18, y], [x + 15 + i * 18, y]); await p.waitForTimeout(16); } await raak('touchEnd'); await p.waitForTimeout(300); return schaal(); };
+    const dubbel = async (x, y) => { for (let i = 0; i < 2; i++) { await raak('touchStart', [x, y]); await raak('touchEnd'); await p.waitForTimeout(60); } await p.waitForTimeout(400); return schaal(); };
+    await p.goto('data:text/html,<meta name=viewport content="width=device-width"><p style="height:900px">x'); eis(await knijp(200, 300) > 1.2, 'controle: een gewone pagina zoomt wel');
+    await p.goto(url); for (const h of ['', 'dino', 'dorp', 'winkel', 'stickers', 'bewaren', 'dino-boek']) {
+      await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(900); const a = await knijp(200, 330); eis(a === 1, 'niet inzoomen met twee vingers: ' + (h || 'thuis'));
+      if (h === 'dino' || h === 'dorp' || h === 'stickers') eis(await dubbel(200, 90) === 1, 'niet inzoomen met dubbel tikken: ' + h);
+    }
+    await p.evaluate(() => { location.hash = ''; }); await p.waitForTimeout(500); await veeg(200, 600, 200, 250); eis(await p.evaluate(() => scrollY) > 100, 'scrollen werkt nog');
+    await p.evaluate(() => scrollTo(0, 0)); await foto(p, 'thuis-smal'); await p.tap('#naarWinkel'); await p.waitForTimeout(1200); eis(await p.locator('#winkel').isVisible(), 'winkelknop op het beginscherm opent de winkel'); await foto(p, 'winkel-leeg');
+    await p.evaluate(() => { localStorage.setItem('bouw.munten', 30); localStorage.setItem('bouw.klaar', '["dino","raket"]'); location.hash = 'dorp'; }); await p.reload(); await p.waitForTimeout(1200); await foto(p, 'dorp-smal');
+    const breed = () => p.evaluate(() => { const [a, b] = DORP.plekken(); return Math.hypot(a.x - b.x, a.y - b.y); }), b0 = await breed(); await knijp(200, 330); eis(await breed() > b0 * 1.3 && await schaal() === 1, 'twee vingers in het dorp: enkel het dorp komt dichterbij'); await p.tap('#kleiner'); await p.tap('#kleiner'); await p.tap('#versier'); await p.waitForTimeout(700); await foto(p, 'winkel-smal');
+    // met de vinger: opzij vegen schuift de winkel, omhoog slepen pakt iets vast
+    await veeg(330, 630, 90, 630); eis(await p.evaluate(() => document.getElementById('winkel').scrollLeft) > 50, 'winkel schuift opzij'); await p.evaluate(() => { document.getElementById('winkel').scrollLeft = 0; });
+    const b = await p.locator('#winkel [data-id=boom]').boundingBox(), d = await p.evaluate(() => DORP.park(0, 0, 0));
+    await veeg(b.x + 50, b.y + 50, d.x, d.y + 50);
+    eis(await p.locator('#munten').textContent() === '27', 'kopen door met de vinger te slepen');
   }
   if (wie === 'overzet') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };

@@ -62,4 +62,5 @@ node test/speel.js regels     # foute blokjes, stap terug, bewaren
 node test/speel.js verzamel   # stickerboek en dorp
 node test/speel.js versier    # muntjes, versieren en nacht
 node test/speel.js overzet    # bewaarcode
+node test/speel.js zoom       # pagina zoomt niet in, winkel met de vinger
 ```

@@ -3,6 +3,10 @@
   const $ = id => document.getElementById(id);
   const rustig = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+  // --- Pagina niet laten inzoomen; iPhone en iPad negeren de instelling in de pagina zelf ---
+  for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
   // --- Bewaren op dit toestel ---
   const lees = (k, d) => { try { const v = JSON.parse(localStorage.getItem('bouw.' + k)); return v ?? d; } catch { return d; } };
   const bewaar = (k, v) => { try { localStorage.setItem('bouw.' + k, JSON.stringify(v)); } catch {} };
@@ -303,6 +307,7 @@
   // Teken een doos pas als ze bijna in beeld is: zo opent het beginscherm vlot, ook met veel sets.
   const kijkDoos = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { kijkDoos.unobserve(e.target); e.target.tekenDoos(); } }, { rootMargin: '500px' });
   function toonDozen() {
+    $('telMunt').textContent = lees('munten', 0);
     $('tel').textContent = klaarLijst.length + '/' + SETS.length;
     kijkDoos.disconnect();
     $('dozen').replaceChildren(...SETS.map(s => {
@@ -375,14 +380,14 @@
     const over = /^#over-(.+)$/.exec(location.hash);
     if (over) history.replaceState(null, '', location.pathname + location.search + '#bewaren');
     const [id, deel] = location.hash.slice(1).split('-'), s = SETS.find(x => x.id === id);
-    const dorp = id === 'dorp', boekje = id === 'stickers', opslag = id === 'bewaren';
+    const dorp = id === 'dorp' || id === 'winkel', boekje = id === 'stickers', opslag = id === 'bewaren';
     $('bewaren').hidden = !opslag;
     $('dorp').hidden = !dorp; $('stickers').hidden = !boekje; DORP.dicht();
     $('thuis').hidden = !!s || dorp || boekje || opslag; $('boek').hidden = !(s && deel); $('bouwen').hidden = !s || !!deel;
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
     if (sleep) { los.remove(sleep.g); sleep = null; }
     scrollTo(0, 0);
-    if (!s) { clearTimeout(wissel); wissel = 0; set = null; if (dorp) return DORP.open(klaarLijst, { zeg, goed, oeps, klik, rustig, lees, bewaar }); if (opslag) return toonBewaren(over && over[1]); return boekje ? toonStickers() : toonDozen(); }
+    if (!s) { clearTimeout(wissel); wissel = 0; set = null; if (dorp) return DORP.open(klaarLijst, { zeg, goed, oeps, klik, rustig, lees, bewaar }, id === 'winkel'); if (opslag) return toonBewaren(over && over[1]); return boekje ? toonStickers() : toonDozen(); }
     kleurSet($(deel ? 'boek' : 'bouwen'), s); deel ? toonBoek(s) : laadSet(s);
   }
   addEventListener('hashchange', route);
@@ -401,7 +406,7 @@
   };
   $('naarHuis').onclick = $('andere').onclick = () => { location.hash = ''; };
   const ga = (h, ...k) => k.forEach(i => { $(i).onclick = () => { location.hash = h; }; });
-  ga('dorp', 'naarDorp', 'feestDorp', 'stickersDorp'); ga('stickers', 'naarStickers', 'beloning', 'dorpStickers'); ga('', 'dorpUit', 'stickersUit', 'bewarenUit');
+  ga('dorp', 'naarDorp', 'feestDorp', 'stickersDorp'); ga('winkel', 'naarWinkel'); ga('stickers', 'naarStickers', 'beloning', 'dorpStickers'); ga('', 'dorpUit', 'stickersUit', 'bewarenUit');
   $('kopieer').onclick = async () => {
     try { await navigator.clipboard.writeText($('code').value); $('kopieMelding').textContent = 'Gekopieerd!'; }
     catch { $('code').focus(); $('code').select(); $('kopieMelding').textContent = 'Kopieer de geselecteerde tekst hieronder.'; }

@@ -3,7 +3,7 @@
   const T = THREE, { SETS, PRIJZEN } = BOUW, { samen, dansStand, verf, knip } = BLOK, { maat: vorm } = BOUW, $ = id => document.getElementById(id);
   const PX = 22, PZ = 15, STRAAT = 3.4; // afstand tussen de plekken
   const B = (t, c, x, z, y, p) => ({ t, c, x, z, y, p, f: 'z' });
-  let r3, toneel, cam, wereld, hulp = {}, open = false, plekken = [], autos = [], gebouwd = '', volgendeDans = 3;
+  let r3, toneel, cam, wereld, hulp = {}, open = false, plekken = [], autos = [], gebouwd = null, volgendeDans = 3;
   // Versiering: nieuwe dingen altijd achteraan toevoegen (bewaarcode gebruikt het volgnummer).
   const DECO = [
     { id: 'bloem', naam: 'Bloem', prijs: 2, bl: [B('r1', 'donkergroen', 0, 0, 0), B('q1', 'roze', 0, 0, 3)] },
@@ -112,7 +112,7 @@
   }
   function haalWeg(o) { staan = staan.filter(s => s !== o); decoGroep.remove(o.g); }
   function zetVersier(aan) {
-    versier = aan; kies(null); $('versier').setAttribute('aria-pressed', aan); $('winkel').hidden = !aan; $('dorp').classList.toggle('versieren', aan);
+    versier = aan; kies(null); $('versier').setAttribute('aria-pressed', aan); $('versier').lastElementChild.textContent = aan ? 'Klaar' : 'Winkel'; $('winkel').hidden = !aan; $('dorp').classList.toggle('versieren', aan);
     for (const k of kaders) k.visible = aan;
     if (!aan) return bord('Tik op een bouwwerk!');
     if (!$('winkel').children.length) $('winkel').replaceChildren(...DECO.map(d => {
@@ -124,7 +124,7 @@
       return k;
     }));
     toonMunten(); const p = parken[0]; doel.x = p.x; doel.z = p.z + 3; doel.a = cam.aspect < 1 ? 58 : 46;
-    bord('Sleep iets naar het park!'); hulp.zeg('Sleep iets moois naar het park!');
+    const arm = munten() < Math.min(...DECO.map(d => d.prijs)), t = arm ? 'Bouw een doos en verdien muntjes!' : 'Sleep iets naar het park!'; bord(t, arm ? 'Bouwen' : '', ''); hulp.zeg(t);
   }
   function kies(k) { gekozen = k; for (const b of $('winkel').children) b.classList.toggle('gekozen', b === k); }
   function kanKopen(d, k) {
@@ -285,6 +285,7 @@
     doek.addEventListener('pointerup', op); doek.addEventListener('pointercancel', op);
     doek.addEventListener('wheel', e => { e.preventDefault(); doel.a *= 1 + e.deltaY * 0.0008; grens(); }, { passive: false });
     $('versier').onclick = () => zetVersier(!versier);
+    $('munten').onclick = () => { if (!versier) zetVersier(true); };
     $('nacht').onclick = () => { zetNacht(!nacht); hulp.bewaar('nacht', nacht); hulp.klik(); hulp.zeg(nacht ? 'Welterusten, dorp!' : 'Goeiemorgen, dorp!'); };
     $('groter').onclick = () => { doel.a *= 0.75; grens(); }; $('kleiner').onclick = () => { doel.a *= 1.33; grens(); };
   }
@@ -310,7 +311,7 @@
 
   window.DORP = {
     DECO,
-    open(ids, h) {
+    open(ids, h, winkel) {
       hulp = h; open = true; if (!r3) begin(); else requestAnimationFrame(lus);
       maat(); if (gebouwd !== ids.join()) { gebouwd = ids.join(); bouw(ids); for (const a of autos) rij(a, 0); }
       laadDeco(); zetVersier(false); toonMunten(); zetNacht(!!hulp.lees('nacht', false));
@@ -318,6 +319,7 @@
       doel.x = doel.z = 0; doel.a = Math.max(mx / Math.min(cam.aspect, 1.6), mz) * 2.1; doel.a = Math.max(48, Math.min(cam.aspect < 1 ? 120 : 200, doel.a));
       Object.assign(kijk, doel); richt();
       bord(ids.length ? 'Tik op een bouwwerk!' : 'Bouw een doos af, dan komt ze hier te staan.', ids.length ? '' : 'Bouwen', '');
+      if (winkel) zetVersier(true);
     },
     dicht() { open = false; },
     // Alleen voor de test

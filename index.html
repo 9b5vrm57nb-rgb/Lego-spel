@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Bouw maar!</title>
 <meta name="claude:search" content="Bouwspel met blokjes voor kleuters, in het Nederlands. Kies een van vijfentwintig bouwsets (zoals dino, raket, eenhoorn, kasteel, trein, zeemeermin, helikopter, draak, sneeuwpop), volg de handleiding met plaatjes stap voor stap en sleep de juiste 3D-blokjes op hun plek. Kleurrijk speelgoedspel met voorleesstem, een stickerboek en een eigen dorp dat groeit en dat je met muntjes versiert.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -14,6 +14,7 @@
   <header><h1>Bouw maar!</h1><p>Kies een doos en bouw mee.</p></header>
   <div class="verzamel">
     <button id="naarDorp"><svg viewBox="0 0 24 24"><path d="M2.5 11.5 8 6.5l5.5 5M4.5 10.5V20h7v-9M11.5 20H20v-9.5M13 11l3.7-3.5 4.8 4M7 20v-4h2v4M15 14h2"/></svg><span>Mijn dorp</span></button>
+    <button id="naarWinkel"><svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-6h4v6"/></svg><span>Winkel</span><b id="telMunt" class="munt"></b></button>
     <button id="naarStickers"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span>Stickerboek</span><b id="tel"></b></button>
   </div>
   <div id="dozen"></div>
@@ -44,8 +45,9 @@
 
 <main id="dorp" hidden>
   <canvas id="dorpDoek" aria-label="Jouw dorp. Sleep om rond te kijken, tik op een bouwwerk."></canvas>
-  <nav class="balk"><button id="dorpUit" class="rond" aria-label="Terug naar de dozen"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></button><h1>Mijn dorp</h1><b id="munten" class="munt" aria-label="Muntjes"></b><button id="versier" class="rond" aria-label="Versieren" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="2.2"/><path d="M12 5.8C10 1.5 6.5 4.5 9.8 7.5 5 7 6.5 12 10.5 9.7M12 5.8c2-4.3 5.5-1.3 2.2 1.7 4.8-.5 3.3 4.5-.7 2.2M12 10.2V21M12 17c-3 0-4.5-1.5-5-3.5 3 0 4.5 1 5 3.5zM12 19c3 0 4.5-1.5 5-3.5-3 0-4.5 1-5 3.5z"/></svg></button><button id="nacht" class="rond" aria-label="Dag of nacht" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg></button><button id="dorpStickers" class="rond" aria-label="Stickerboek"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg></button></nav>
+  <nav class="balk"><button id="dorpUit" class="rond" aria-label="Terug naar de dozen"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></button><h1>Mijn dorp</h1><button id="munten" class="munt" aria-label="Muntjes, open de winkel"></button><button id="nacht" class="rond" aria-label="Dag of nacht" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg></button><button id="dorpStickers" class="rond" aria-label="Stickerboek"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg></button></nav>
   <div class="zoom"><button id="groter" class="rond" aria-label="Dichterbij"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="kleiner" class="rond" aria-label="Verder weg"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+  <button id="versier" class="knop" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-6h4v6"/></svg><span>Winkel</span></button>
   <div id="winkel" aria-label="Versiering" hidden></div>
   <div id="bord" aria-live="polite"><strong></strong><button class="knop"></button></div>
 </main>
