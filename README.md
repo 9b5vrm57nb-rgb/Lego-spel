@@ -39,6 +39,16 @@ Een bouwspel met blokjes voor kinderen vanaf 5 jaar. Kies een doos, kijk naar he
 | Vliegtuig Zweef | 41 | 52 |
 | Poppenhuis Pip | 43 | 60 |
 | Krokodil Knap | 41 | 63 |
+| Tractor Tuf | 41 | 54 |
+| Hond Boef | 41 | 55 |
+| Flamingo Fien | 41 | 50 |
+| Walvis Wally | 41 | 52 |
+| Spookhuis Hoehoe | 41 | 54 |
+| Vuilniswagen Veeg | 42 | 52 |
+| Ufo Bliebel | 41 | 63 |
+| Pizzeria Pepe | 41 | 61 |
+| Kameel Bult | 41 | 59 |
+| Bijenkorf Bzzz | 41 | 53 |
 
 ## Spelen
 
