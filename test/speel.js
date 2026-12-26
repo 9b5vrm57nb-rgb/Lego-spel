@@ -1,5 +1,5 @@
 // Speelt elke set helemaal uit door elk blokje echt te slepen (of te tikken).
-// Gebruik: node test/speel.js <naam van een set|regels|verzamel> [map voor schermafbeeldingen]
+// Gebruik: node test/speel.js <naam van een set|regels|verzamel|versier|overzet> [map voor schermafbeeldingen]
 // Start ze gerust naast elkaar; raket draait met animaties aan, de rest zonder (sneller).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -51,6 +51,46 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url === '/'
     await naar(q, 'stickers'); eis(await q.locator('.heb').count() === 30, 'alle 30 stickers verzameld'); await q.locator('#prijzen').scrollIntoViewIfNeeded(); await q.waitForTimeout(800); eis(await q.locator('#prijzen img[src^="data:image"]').count() === 5, 'speciale stickers verschijnen bij het scrollen'); if (uit) await q.screenshot({ path: path.join(uit, 'stickers.png'), fullPage: true });
     const t0 = Date.now(); await naar(q, 'dorp'); eis(await q.evaluate(() => DORP.plekken().length) === 26, 'vol dorp heeft 25 sets en een plein'); console.log('dorp', JSON.stringify(await q.evaluate(() => DORP.info())), Date.now() - t0, 'ms'); await foto(q, 'dorp-vol');
     await q.mouse.move(500, 400); await q.mouse.wheel(0, -900); await q.mouse.down(); await q.mouse.move(650, 480, { steps: 3 }); await q.mouse.up(); await q.waitForTimeout(500); await foto(q, 'dorp-dichtbij');
+  }
+  if (wie === 'versier') {
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const sets = require('../sets.js').SETS, wacht = (p, n = 700) => p.waitForTimeout(n), ls = (p, k) => p.evaluate(x => JSON.parse(localStorage.getItem('bouw.' + x)), k);
+    const p = await nieuw(800, 560); await p.evaluate(d => { localStorage.clear(); localStorage.setItem('bouw.klaar', JSON.stringify(d)); location.hash = 'dorp'; }, sets.slice(5, 25).map(s => s.id)); await p.reload(); await wacht(p, 1500);
+    eis(await p.locator('#munten').textContent() === '200', 'eerder gebouwde sets geven muntjes');
+    await p.click('#versier'); await wacht(p);
+    const sleep = async (id, dx, dz) => { const k = p.locator(`#winkel [data-id=${id}]`); await k.scrollIntoViewIfNeeded(); const b = await k.boundingBox(), d = await p.evaluate(a => DORP.park(0, ...a), [dx, dz]); await p.mouse.move(b.x + 50, b.y + 50); await p.mouse.down(); await p.mouse.move(b.x + 50, b.y - 60, { steps: 2 }); await p.mouse.move(d.x, d.y, { steps: 3 }); await p.mouse.up(); await wacht(p, 250); };
+    await sleep('molen', -5, 1); eis(await p.locator('#munten').textContent() === '180', 'draaimolen kost 20 muntjes');
+    await sleep('fontein', -5, 1); eis((await ls(p, 'deco')).length === 1, 'niet bovenop iets anders');
+    for (const [i, x, z] of [['fontein', 5, -1], ['lamp', 0, 3], ['bank', 1, -2], ['appel', 0.5, 0.9], ['lamp', 8, 4], ['bloembed', 4, 4]]) await sleep(i, x, z);
+    const n = (await ls(p, 'deco')).length; eis(n >= 5, 'versiering blijft staan (' + n + ')'); await foto(p, 'versieren');
+    // tikken op het blokje en dan in het park
+    const voor = +(await p.locator('#munten').textContent()), b = await p.locator('#winkel [data-id=bloem]'); await b.scrollIntoViewIfNeeded(); await b.click(); const d = await p.evaluate(() => DORP.park(0, -8, -4)); await p.mouse.click(d.x, d.y); await wacht(p, 300);
+    eis(+(await p.locator('#munten').textContent()) === voor - 2, 'tikken en dan in het park tikken werkt ook');
+    const m = (await ls(p, 'deco')).findIndex(o => o.i === 'molen'), van = await p.evaluate(() => DORP.park(0, -5, 1)); await p.mouse.click(van.x, van.y); await p.click('#bord button'); await wacht(p, 300);
+    eis(m >= 0 && !(await ls(p, 'deco')).some(o => o.i === 'molen') && +(await p.locator('#munten').textContent()) === voor + 18, 'weghalen geeft de muntjes terug');
+    const lamp = (await ls(p, 'deco')).find(o => o.i === 'bloem'), a1 = await p.evaluate(() => DORP.park(0, -8, -4)), a2 = await p.evaluate(() => DORP.park(0, -6, 2)); await p.mouse.move(a1.x, a1.y - 6); await p.mouse.down(); await p.mouse.move(a2.x, a2.y, { steps: 4 }); await p.mouse.up(); await wacht(p, 300);
+    const na = (await ls(p, 'deco')).find(o => o.i === 'bloem'); eis(na.x !== lamp.x && na.z !== lamp.z, 'verslepen van iets dat er al staat');
+    await sleep('molen', -5, 0); await p.click('#versier'); await p.click('#nacht'); await p.click('#kleiner'); await p.click('#kleiner'); await wacht(p, 900); await foto(p, 'nacht');
+    const tempo = () => p.evaluate(() => new Promise(k => { let n = 0; const t = performance.now(), f = () => (++n === 6 ? k(Math.round((performance.now() - t) / 6)) : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+    const nachtMs = await tempo(); await p.click('#nacht'); console.log(`ms per beeld in deze testbrowser: nacht ${nachtMs}, dag ${await tempo()}`);
+  }
+  if (wie === 'overzet') {
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const sets = require('../sets.js').SETS, wacht = (p, n = 700) => p.waitForTimeout(n), ls = (p, k) => p.evaluate(x => JSON.parse(localStorage.getItem('bouw.' + x)), k);
+    const p = await nieuw(800, 700); await p.evaluate(d => { localStorage.clear(); for (const k in d) localStorage.setItem('bouw.' + k, JSON.stringify(d[k])); }, { klaar: sets.slice(5, 25).map(s => s.id), munten: 137, poes: 12, deco: [{ i: 'molen', x: 14, z: -4 }, { i: 'lamp', x: 22, z: 3 }, { i: 'zwembad', x: 23, z: -5 }, { i: 'bloem', x: 30, z: 4 }] }); await p.reload();
+    // Overzetten naar een ander toestel via de link
+    await p.evaluate(() => { location.hash = 'bewaren'; }); await wacht(p, 300); await foto(p, 'bewaren'); const link = await p.locator('#code').inputValue(), deco = await ls(p, 'deco'); console.log('lengte link', link.length);
+    const q = await nieuw(390, 700); await q.evaluate(() => { localStorage.setItem('bouw.dino', 12); }); await q.goto('about:blank'); await q.goto(link); await wacht(q, 500);
+    eis(await q.locator('#vraag').isVisible(), 'link vraagt eerst of je het dorp wil overnemen'); eis((await ls(q, 'dino')) === 12, 'niets veranderd voor de bevestiging'); await foto(q, 'overnemen');
+    await q.click('#vraagJa'); await wacht(q, 2000); eis(JSON.stringify(await ls(q, 'deco')) === JSON.stringify(deco) && (await ls(q, 'klaar')).length === 20, 'dorp staat op het andere toestel'); await foto(q, 'dorp-over');
+    await q.evaluate(() => { location.hash = 'bewaren'; }); await wacht(q, 300); await q.fill('#plak', link.slice(0, -1) + 'A'); await q.click('#gebruik'); eis(!(await q.locator('#vraag').isVisible()), 'kapotte code wordt geweigerd');
+    await q.click('#vorigeTerug'); await q.click('#vraagJa'); await wacht(q, 1500); eis((await ls(q, 'dino')) === 12 && !(await ls(q, 'klaar')).length, 'vorige dorp kan teruggezet worden');
+    // Opnieuw bouwen: 5 muntjes, maar niet door 1 stap terug te gaan
+    await q.evaluate(l => { localStorage.setItem('bouw.klaar', '["dino"]'); localStorage.setItem('bouw.munten', 0); localStorage.setItem('bouw.dino', l); location.hash = 'dino'; }, sets[0].stappen.length - 1); await q.reload(); await q.waitForSelector('.blokje'); await wacht(q);
+const maakAf = async () => { for (let k = 0; k < 9 && !(await q.locator('#beloning').isVisible()); k++) { const u = await q.evaluate(() => TESTPLEK()); if (u) await q.locator(`.blokje[data-s="${u.s}"]`).press('Enter'); await wacht(q, 300); } };
+    await maakAf(); eis((await ls(q, 'munten')) === 0, 'laatste stap herhalen geeft geen muntjes');
+    await q.click('#opnieuw'); await q.evaluate(l => localStorage.setItem('bouw.dino', l), sets[0].stappen.length - 1); await q.reload(); await q.waitForSelector('.blokje'); await wacht(q);
+    await maakAf(); eis((await ls(q, 'munten')) === 5, 'een set helemaal opnieuw bouwen geeft 5 muntjes');
   }
   await Promise.all(Object.entries(maten).filter(([id]) => id === wie).map(async ([id, [w, h]]) => {
     const p = await nieuw(w, h); await p.evaluate(i => { location.hash = i; }, id); await p.waitForSelector('.blokje');

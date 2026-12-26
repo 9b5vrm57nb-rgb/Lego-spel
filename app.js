@@ -17,6 +17,9 @@
     bewaar('klaar', klaarLijst);
   }
   klaarLijst = klaarLijst.filter((id, i, a) => SETS.some(s => s.id === id) && a.indexOf(id) === i);
+  // Muntjes voor het dorp: 10 per nieuwe set, 5 als ze een set helemaal opnieuw bouwt.
+  if (typeof lees('munten', null) !== 'number') bewaar('munten', klaarLijst.length * 10);
+  try { navigator.storage?.persist?.().catch(() => {}); } catch {} // vraag de browser om dit niet zomaar te wissen
   const stickers = {};
   function stickerVan(s, heb) {
     const [a, b] = s.sticker || s.beweeg.stappen;
@@ -243,7 +246,11 @@
     const prijs = nieuw && PRIJZEN.find(p => p.bij === klaarLijst.length), bel = $('beloning'), [im, im2] = bel.querySelectorAll('img');
     bel.hidden = false; bel.querySelector('span').textContent = prijs ? 'Twee nieuwe stickers!' : nieuw ? 'Nieuwe sticker!' : 'Jouw sticker';
     im.src = stickerVan(set, true); im2.hidden = !prijs; if (prijs) im2.src = prijsVan(prijs, true);
-    extraZin = prijs ? ' Je krijgt ook een speciale sticker: ' + prijs.naam + '!' : nieuw ? ' Je hebt een nieuwe sticker!' : ''; maatDoek(); richtDoel(); vier();
+    const her = !nieuw && lees('her', []).includes(set.id), erbij = nieuw ? 10 : her ? 5 : 0, mt = bel.querySelector('.munt');
+    if (erbij) bewaar('munten', lees('munten', 0) + erbij);
+    if (her || nieuw) bewaar('her', lees('her', []).filter(i => i !== set.id));
+    mt.hidden = !erbij; mt.textContent = '+' + erbij;
+    extraZin = prijs ? ' Je krijgt ook een speciale sticker: ' + prijs.naam + '!' : nieuw ? ' Je hebt een nieuwe sticker en tien muntjes!' : her ? ' Je krijgt vijf muntjes!' : ''; maatDoek(); richtDoel(); vier();
   }
   function vier() {
     dans = 0.0001; fanfare(); zeg(set.klaar + extraZin); extraZin = '';
@@ -337,15 +344,45 @@
     $('prijzen').replaceChildren(...PRIJZEN.map(p => { const heb = n >= p.bij; return plek(heb, heb ? p.naam : p.bij + ' sets', () => prijsVan(p, heb), () => zeg(`Bouw ${p.bij} sets voor deze sticker.`)); }));
     for (const k of document.querySelectorAll('.plek')) kijkDoos.observe(k);
   }
+  // --- Bewaren en overzetten ---
+  const DN = DORP.DECO.map(d => d.id);
+  const staatNu = () => ({ stap: SETS.map(s => lees(s.id, 0) | 0), klaar: klaarLijst.map(id => SETS.findIndex(s => s.id === id)), munten: lees('munten', 0), deco: lees('deco', []).map(d => [DN.indexOf(d.i), d.x, d.z]).filter(d => d[0] >= 0) });
+  let voorstel = null;
+  function neemOver(st) {
+    bewaar('vorig', BEWAAR.codeer(staatNu()));
+    SETS.forEach((s, i) => bewaar(s.id, Math.min(st.stap[i] || 0, s.stappen.length)));
+    bewaar('klaar', st.klaar.filter(i => SETS[i]).map(i => SETS[i].id)); bewaar('munten', st.munten); bewaar('her', []);
+    bewaar('deco', st.deco.filter(d => DN[d[0]]).map(([i, x, z]) => ({ i: DN[i], x, z })));
+    location.hash = 'dorp'; location.reload();
+  }
+  function stelVoor(tekst) {
+    voorstel = BEWAAR.decodeer(tekst); $('vraag').hidden = !voorstel;
+    $('plakMelding').textContent = voorstel ? '' : 'Deze code klopt niet. Kijk of je alles gekopieerd hebt.';
+    if (!voorstel) return;
+    const n = voorstel.klaar.length, tel = k => (k === 1 ? '1 afgewerkte set' : k + ' afgewerkte sets');
+    $('vraagTekst').textContent = `Het nieuwe dorp heeft ${tel(n)} en ${voorstel.munten} muntjes. Het dorp op dit toestel, met ${tel(klaarLijst.length)}, wordt vervangen.`;
+    $('vraag').scrollIntoView({ block: 'center' });
+  }
+  function toonBewaren(code) {
+    const c = BEWAAR.codeer(staatNu()), los = window.self !== window.top, link = location.href.split('#')[0].split('?')[0] + '#over-' + c;
+    $('code').value = los ? c : link; $('kopieMelding').textContent = $('plakMelding').textContent = ''; $('plak').value = ''; $('vraag').hidden = true; voorstel = null;
+    $('qr').hidden = los; if (los) $('qrUitleg').textContent = 'Kopieer deze code en plak hem in het spel op het andere toestel.';
+    else { const q = qrcode(0, 'L'); q.addData(link); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 12, scalable: true }); }
+    $('vorige').hidden = !lees('vorig', null);
+    if (code) stelVoor(code);
+  }
   function route() {
+    const over = /^#over-(.+)$/.exec(location.hash);
+    if (over) history.replaceState(null, '', location.pathname + location.search + '#bewaren');
     const [id, deel] = location.hash.slice(1).split('-'), s = SETS.find(x => x.id === id);
-    const dorp = id === 'dorp', boekje = id === 'stickers';
+    const dorp = id === 'dorp', boekje = id === 'stickers', opslag = id === 'bewaren';
+    $('bewaren').hidden = !opslag;
     $('dorp').hidden = !dorp; $('stickers').hidden = !boekje; DORP.dicht();
-    $('thuis').hidden = !!s || dorp || boekje; $('boek').hidden = !(s && deel); $('bouwen').hidden = !s || !!deel;
+    $('thuis').hidden = !!s || dorp || boekje || opslag; $('boek').hidden = !(s && deel); $('bouwen').hidden = !s || !!deel;
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
     if (sleep) { los.remove(sleep.g); sleep = null; }
     scrollTo(0, 0);
-    if (!s) { clearTimeout(wissel); wissel = 0; set = null; if (dorp) return DORP.open(klaarLijst, { zeg, goed, rustig }); return boekje ? toonStickers() : toonDozen(); }
+    if (!s) { clearTimeout(wissel); wissel = 0; set = null; if (dorp) return DORP.open(klaarLijst, { zeg, goed, oeps, klik, rustig, lees, bewaar }); if (opslag) return toonBewaren(over && over[1]); return boekje ? toonStickers() : toonDozen(); }
     kleurSet($(deel ? 'boek' : 'bouwen'), s); deel ? toonBoek(s) : laadSet(s);
   }
   addEventListener('hashchange', route);
@@ -353,7 +390,7 @@
   // Vernieuwen: haal elk bestand opnieuw op, voorbij het geheugen van de browser, en herlaad dan.
   $('vernieuw').onclick = async () => {
     const k = $('vernieuw'), tekst = k.querySelector('span'), balkje = k.querySelector('i');
-    const alles = ['index.html', 'style.css', 'sets.js', 'bricks.js', 'dorp.js', 'app.js', location.pathname]; let n = 0;
+    const alles = ['index.html', 'style.css', 'sets.js', 'bricks.js', 'bewaar.js', 'dorp.js', 'app.js', location.pathname]; let n = 0;
     k.disabled = true; tekst.textContent = 'Even wachten...';
     const klaarMet = await Promise.all(alles.map(async f => {
       let ok = false; try { ok = (await fetch(f, { cache: 'reload' })).ok; } catch {}
@@ -364,11 +401,19 @@
   };
   $('naarHuis').onclick = $('andere').onclick = () => { location.hash = ''; };
   const ga = (h, ...k) => k.forEach(i => { $(i).onclick = () => { location.hash = h; }; });
-  ga('dorp', 'naarDorp', 'feestDorp', 'stickersDorp'); ga('stickers', 'naarStickers', 'beloning', 'dorpStickers'); ga('', 'dorpUit', 'stickersUit');
+  ga('dorp', 'naarDorp', 'feestDorp', 'stickersDorp'); ga('stickers', 'naarStickers', 'beloning', 'dorpStickers'); ga('', 'dorpUit', 'stickersUit', 'bewarenUit');
+  $('kopieer').onclick = async () => {
+    try { await navigator.clipboard.writeText($('code').value); $('kopieMelding').textContent = 'Gekopieerd!'; }
+    catch { $('code').focus(); $('code').select(); $('kopieMelding').textContent = 'Kopieer de geselecteerde tekst hieronder.'; }
+  };
+  $('gebruik').onclick = () => stelVoor($('plak').value);
+  $('vraagJa').onclick = () => voorstel && neemOver(voorstel);
+  $('vraagNee').onclick = () => { voorstel = null; $('vraag').hidden = true; };
+  $('vorigeTerug').onclick = () => stelVoor(lees('vorig', ''));
   $('naarBoek').onclick = () => { location.hash = set.id + '-boek'; };
   $('boekDicht').onclick = () => { location.hash = location.hash.slice(1).split('-')[0]; };
   $('nogEens').onclick = () => { if (!dans || rustig) vier(); };
-  $('opnieuw').onclick = () => { bewaar(set.id, 0); laadSet(set); };
+  $('opnieuw').onclick = () => { bewaar(set.id, 0); if (!lees('her', []).includes(set.id)) bewaar('her', [...lees('her', []), set.id]); laadSet(set); };
   $('terug').onclick = () => { if (!wissel && stap > 0) { bewaar(set.id, stap - 1); const { yaw, pitch } = zicht; laadSet(set); zicht.yaw = yaw; zicht.pitch = pitch; } };
   const knopStand = () => { $('stem').setAttribute('aria-pressed', stemAan); $('hulp').setAttribute('aria-pressed', hulpAan); };
   $('stem').onclick = () => { stemAan = !stemAan; bewaar('stem', stemAan); knopStand(); zeg(klaar ? set.klaar : set.stappen[stap][0]); };

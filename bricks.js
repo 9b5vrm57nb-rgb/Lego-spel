@@ -5,7 +5,7 @@
   const KLEUR = {
     wit: '#ffffff', geel: '#ffd21f', oranje: '#ff8a1f', rood: '#e8312a', roze: '#ff7fb5', paars: '#8b4fd6', lila: '#c9a4f5',
     blauw: '#2f7bea', lichtblauw: '#9fdcff', mint: '#a8ebc9', lime: '#a5dc3c', groen: '#35ad4a', donkergroen: '#1c7a37',
-    bruin: '#a5683a', huid: '#ffcf9f', grijs: '#c3c9d3', donkergrijs: '#6d7686',
+    bruin: '#a5683a', huid: '#ffcf9f', licht: '#ffd21f', grijs: '#c3c9d3', donkergrijs: '#6d7686',
   };
 
   // --- Vormen: losse driehoeken samenvoegen tot 1 geometrie ---
@@ -225,5 +225,5 @@
     return uit.toDataURL('image/png');
   }
 
-  window.BLOK = { samen, dansStand, sticker, PL, KLEUR, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel };
+  window.BLOK = { verf, samen, dansStand, sticker, PL, KLEUR, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel };
 })();
