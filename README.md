@@ -49,6 +49,16 @@ Een bouwspel met blokjes voor kinderen vanaf 5 jaar. Kies een doos, kijk naar he
 | Pizzeria Pepe | 41 | 61 |
 | Kameel Bult | 41 | 59 |
 | Bijenkorf Bzzz | 41 | 53 |
+| Windmolen Zwier | 41 | 52 |
+| Boomhut Krak | 43 | 54 |
+| School Slimpie | 41 | 57 |
+| Heks Hokus | 41 | 53 |
+| Fee Fonkel | 41 | 57 |
+| Ridder Roderik | 42 | 56 |
+| Paashaas Hop | 41 | 59 |
+| Maanbasis Luna | 42 | 53 |
+| Luchtballon Zon | 42 | 62 |
+| Vlinder Fladder | 41 | 61 |
 
 ## Spelen
 

@@ -1,5 +1,5 @@
 // Controleert elke set: genoeg stappen, niets botst, alles klikt vast en is van bovenaf te plaatsen.
-const { SETS, GROEPEN, maat, noppen } = require('../sets.js');
+const { SETS, GROEPEN, PRIJZEN, maat, noppen } = require('../sets.js');
 let fout = 0;
 const meld = (...a) => { fout++; console.log('FOUT', ...a); };
 for (const s of SETS) {
@@ -33,6 +33,10 @@ for (const s of SETS) {
   });
   console.log(`${s.naam}: ${s.stappen.length} stappen, ${n} blokjes`);
 }
+if (SETS.length > 63) meld('de bewaarcode kan maar 63 sets aan');
+// Prijzen op het plein mogen niet door elkaar staan
+const plek = JSON.parse(/plek = (\[\[.*?\]\]);/.exec(require('fs').readFileSync(__dirname + '/../dorp.js', 'utf8'))[1]), plein = new Map();
+PRIJZEN.forEach((p, i) => p.blokken.forEach(b => { const m = maat(b.t); for (let x = 0; x < m.w; x++) for (let z = 0; z < m.d; z++) { const px = plek[i][0] + b.x + x, pz = plek[i][1] + b.z + z, k = px + ',' + pz; if (px > 15 || pz > 7 || (plein.has(k) && plein.get(k) !== p)) meld('prijs', p.naam, 'past niet op het plein', k); plein.set(k, p); } }));
 for (const s of SETS) { const n = GROEPEN.filter(g => g.sets.includes(s.id)).length; if (n !== 1) meld(s.id, 'zit in', n, 'groepen in plaats van 1'); }
 for (const g of GROEPEN) for (const id of [...g.sets, g.plaatje]) if (!SETS.some(s => s.id === id)) meld('groep', g.id, 'kent geen set', id);
 console.log(fout ? fout + ' fouten' : 'Alles past');
