@@ -4,7 +4,7 @@ const V = 'dev', NAAM = 'bouw-maar-' + V, q = V === 'dev' ? '' : '?v=' + V;
 const BESTANDEN = [
   './', 'manifest.webmanifest', 'iconen/icoon-180.png', 'iconen/icoon-192.png', 'iconen/icoon-512.png', 'iconen/icoon-rand-512.png',
   'fonts/baloo-2-latin-600-normal.woff2', 'fonts/baloo-2-latin-800-normal.woff2',
-  ...['style.css', 'vendor/three.min.js', 'vendor/qrcode.js', 'sets.js', 'bricks.js', 'bewaar.js', 'dorp.js', 'app.js'].map(f => f + q),
+  ...['style.css', 'toestel.js', 'vendor/three.min.js', 'vendor/qrcode.js', 'sets.js', 'bricks.js', 'bewaar.js', 'dorp.js', 'app.js'].map(f => f + q),
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();

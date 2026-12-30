@@ -17,7 +17,7 @@
   }
 
   // --- Bewaren op dit toestel ---
-  const lees = (k, d) => { try { const v = JSON.parse(localStorage.getItem('bouw.' + k)); return v ?? d; } catch { return d; } };
+  const lees = (k, d) => { try { const v = JSON.parse(localStorage.getItem('bouw.' + k)); return v === null || v === undefined ? d : v; } catch { return d; } };
   const bewaar = (k, v) => { try { localStorage.setItem('bouw.' + k, JSON.stringify(v)); } catch {} };
 
   // --- Verzameling: welke sets zijn ooit afgewerkt, in volgorde ---
@@ -32,7 +32,7 @@
   klaarLijst = klaarLijst.filter((id, i, a) => SETS.some(s => s.id === id) && a.indexOf(id) === i);
   // Muntjes voor het dorp: 10 per nieuwe set, 5 als ze een set helemaal opnieuw bouwt.
   if (typeof lees('munten', null) !== 'number') bewaar('munten', klaarLijst.length * 10);
-  try { navigator.storage?.persist?.().catch(() => {}); } catch {} // vraag de browser om dit niet zomaar te wissen
+  try { navigator.storage.persist().catch(() => {}); } catch {} // vraag de browser om dit niet zomaar te wissen
   const stickers = {};
   function stickerVan(s, heb) {
     const [a, b] = s.sticker || s.beweeg.stappen;
@@ -69,8 +69,9 @@
   // --- 3D-toneel ---
   const doek = $('doek'), veld = $('veld');
   const r3 = new T.WebGLRenderer({ canvas: doek, antialias: true, alpha: true });
-  r3.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r3.shadowMap.enabled = true; r3.shadowMap.type = T.PCFSoftShadowMap;
-  const toneel = new T.Scene(); licht(toneel, true);
+  r3.shadowMap.enabled = KWALITEIT.n > 1; r3.shadowMap.type = T.PCFSoftShadowMap; r3.shadowMap.autoUpdate = false;
+  const toneel = new T.Scene(), zon = licht(toneel, true);
+  let wakker = 0; const wek = () => { wakker = performance.now() + 300; }; // er is iets veranderd: teken weer op volle snelheid
   const cam = new T.PerspectiveCamera(26, 1, 0.5, 400);
   const vast = new T.Group(), los = new T.Group(), spook = new T.Group(); toneel.add(vast, los, spook);
   const zicht = { mid: new T.Vector3(8, 2, 4), r: 10, yaw: 30, pitch: 30 }, doel = { mid: new T.Vector3(8, 2, 4), r: 10, yaw: 30, pitch: 30 };
@@ -82,10 +83,10 @@
 
   const blokkenTot = n => set.stappen.slice(0, n).flatMap(s => s.slice(1));
   function zetNeer(b, nr, val) {
-    const g = plaats(maak(b), b); g.userData.stap = nr; vast.add(g);
+    const g = plaats(maak(b), b); g.userData.stap = nr; vast.add(g); wek();
     if (val && !rustig) { const y = g.position.y; animaties.push({ t: 0, duur: 0.13, doe: p => { g.position.y = y + 0.7 * (1 - p); }, }); }
   }
-  function leeg(g) { while (g.children.length) g.remove(g.children[0]); }
+  function leeg(g) { wek(); while (g.children.length) g.remove(g.children[0]); }
 
   function toonSpook() {
     leeg(spook);
@@ -118,7 +119,7 @@
 
   // Het plaatje krijgt de vorm van het vel papier, zodat het zo groot mogelijk is.
   function tekenBlad() {
-    const p = $('stapPlaat'), w = p.clientWidth || 400, h = p.clientHeight || 300, f = Math.min(2, 1400 / Math.max(w, h));
+    const p = $('stapPlaat'), w = p.clientWidth || 400, h = p.clientHeight || 300, f = Math.min(KWALITEIT.n > 1 ? 2 : 1, 1400 / Math.max(w, h));
     p.src = stapPlaatje(set, stap, Math.round(w * f), Math.round(h * f));
   }
   function startStap(praat = true) {
@@ -209,7 +210,7 @@
   function los3(e, stop) {
     if (!sleep || e.pointerId !== sleep.id) return;
     if (!stop) beweeg(e);
-    const s = sleep; sleep = null; los.remove(s.g);
+    const s = sleep; sleep = null; los.remove(s.g); wek();
     if (stop) return;
     if (s.uitBak && !s.ver) return; // alleen getikt: blokje blijft gekozen
     if (s.raakt) return raak(s.raakt);
@@ -285,19 +286,25 @@
   // --- Tekenlus ---
   function maatDoek() {
     const w = veld.clientWidth, h = veld.clientHeight; if (!w || !h) return;
-    r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); wek();
   }
+  const kwaliteit = () => { r3.setPixelRatio(KWALITEIT.scherp(2)); zon.castShadow = KWALITEIT.n > 1; maatDoek(); }; kwaliteit(); KWALITEIT.bij.push(kwaliteit);
+  doek.addEventListener('webglcontextrestored', wek);
   const kijkMaat = new ResizeObserver(maatDoek); kijkMaat.observe(veld);
   let bladWacht; addEventListener('resize', () => { clearTimeout(bladWacht); bladWacht = setTimeout(() => { if (set && !klaar && !$('bouwen').hidden) tekenBlad(); }, 200); });
-  let vorige = 0;
+  let vorige = 0, laatst = 0, getekend = false;
   function lus(nu) {
     requestAnimationFrame(lus);
-    const dt = Math.min((nu - vorige) / 1000, 0.05); vorige = nu;
+    const dt = Math.min((nu - vorige) / 1000, 0.05); if (getekend) KWALITEIT.meet(nu - vorige); vorige = nu; getekend = false;
     if (!set || $('bouwen').hidden) return;
     const f = rustig ? 1 : 1 - Math.exp(-dt * 6);
     zicht.mid.lerp(doel.mid, f); for (const k of ['r', 'yaw', 'pitch']) zicht[k] += (doel[k] - zicht[k]) * f;
     for (let i = animaties.length; i--;) { const a = animaties[i]; a.t += dt; a.doe(Math.min(a.t / a.duur, 1)); if (a.t >= a.duur) animaties.splice(i, 1); }
     if (dans && !rustig) dansPas(dt);
+    // Staat alles stil? Dan volstaan 20 beelden per seconde. Dat spaart de batterij.
+    const actief = nu < wakker || animaties.length || dans || sleep || zicht.mid.distanceTo(doel.mid) + Math.abs(zicht.r - doel.r) + (Math.abs(zicht.yaw - doel.yaw) + Math.abs(zicht.pitch - doel.pitch)) * 0.05 > 0.004;
+    if (!actief && nu - laatst < 50) return;
+    laatst = nu; getekend = true; r3.shadowMap.needsUpdate = !!actief;
     spookMat.opacity = rustig ? 0.5 : 0.42 + 0.22 * Math.sin(nu / 230);
     richt(cam, zicht.mid, zicht.r, zicht.yaw, zicht.pitch);
     r3.render(toneel, cam);
@@ -307,23 +314,28 @@
   // --- Schermen, met de hash: #dino bouwt, #dino-boek toont het boekje ---
   function kleurSet(el, s) { el.style.setProperty('--set', s.kleur); el.style.setProperty('--donker', s.donker); }
   function laadSet(s) {
-    set = s; klaar = false; dans = 0; sleep = null; clearTimeout(wissel); wissel = 0; animaties.length = 0; leeg(vast); leeg(los);
+    KWALITEIT.opnieuw(); set = s; klaar = false; dans = 0; sleep = null; clearTimeout(wissel); wissel = 0; animaties.length = 0; leeg(vast); leeg(los);
     $('bouwen').classList.remove('klaar'); $('feest').hidden = $('beloning').hidden = true;
     stap = Math.max(0, Math.min(lees(s.id, 0) | 0, s.stappen.length));
     for (let i = 0; i < stap; i++) for (const b of s.stappen[i].slice(1)) zetNeer(b, i + 1);
     maatDoek(); startStap(); zicht.mid.copy(doel.mid); for (const k of ['r', 'yaw', 'pitch']) zicht[k] = doel[k];
   }
   // Teken een doos pas als ze bijna in beeld is: zo opent het beginscherm vlot, ook met veel sets.
-  const kijkDoos = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { kijkDoos.unobserve(e.target); e.target.tekenDoos(); } }, { rootMargin: '500px' });
+  const teTekenen = [];
+  // Wat nu in beeld is, gaat voor.
+  const inBeeld = k => { if (!k.getBoundingClientRect) return true; const b = k.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; };
+  function tekenRij() { const t = performance.now(); while (teTekenen.length && performance.now() - t < 24) teTekenen.splice(Math.max(0, teTekenen.findIndex(inBeeld)), 1)[0].tekenDoos(); if (teTekenen.length) requestAnimationFrame(tekenRij); }
+  const teken = k => { if (teTekenen.push(k) === 1) requestAnimationFrame(tekenRij); };
+  const kijkDoos = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { kijkDoos.unobserve(e.target); teken(e.target); } }, { rootMargin: KWALITEIT.n > 1 ? '500px' : '200px' });
   function toonDozen() {
     $('telMunt').textContent = lees('munten', 0);
     $('tel').textContent = klaarLijst.length + '/' + SETS.length;
-    kijkDoos.disconnect();
+    kijkDoos.disconnect(); teTekenen.length = 0;
     const groep = GROEPEN.find(g => g.id === lees('groep', '')), bezig = s => { const n = lees(s.id, 0); return n > 0 && n < s.stappen.length; };
     const keuze = [null, ...GROEPEN].map(g => {
       const k = document.createElement('button'), t = document.createElement('span'); t.textContent = g ? g.naam : 'Alles';
       k.dataset.id = g ? g.id : ''; k.style.setProperty('--set', g ? g.kleur : '#2a1c4a'); k.setAttribute('aria-pressed', g === (groep || null));
-      if (g) { const im = new Image(); im.alt = ''; im.src = stickerVan(SETS.find(s => s.id === g.plaatje), true); k.append(im); }
+      if (g) { const im = new Image(); im.alt = ''; teken({ tekenDoos: () => { im.src = stickerVan(SETS.find(s => s.id === g.plaatje), true); } }); k.append(im); }
       else k.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#e8312a"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#ffb800"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#2f9e44"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#2f7bea"/></svg>';
       k.append(t); k.addEventListener('click', () => { bewaar('groep', k.dataset.id); toon(520, 0, 0.06); zeg(t.textContent); toonDozen(); $('groepen').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); });
       return k;
@@ -341,7 +353,7 @@
   function doos(s) {
     const k = document.createElement('button'), n = lees(s.id, 0); k.className = 'doos'; kleurSet(k, s);
     k.innerHTML = '<span class="plaat"><img alt=""></span><span class="naam"><strong></strong></span>';
-    k.tekenDoos = () => { s.foto = s.foto || knip(s.stappen.flatMap(x => x.slice(1)), [], 900, 640, s.yaw - 6, 20, null, 0.86); k.querySelector('img').src = s.foto; };
+    k.tekenDoos = () => { s.foto = s.foto || knip(s.stappen.flatMap(x => x.slice(1)), [], ...(KWALITEIT.n > 2 ? [900, 640] : [540, 384]), s.yaw - 6, 20, null, 0.86); k.querySelector('img').src = s.foto; };
     k.querySelector('strong').textContent = s.naam;
     if (n > 0) { const b = document.createElement('span'); b.className = 'bezig'; b.textContent = n >= s.stappen.length ? 'Klaar!' : `Stap ${n + 1}`; k.append(b); }
     k.addEventListener('click', () => { location.hash = s.id; });
@@ -361,7 +373,7 @@
   }
   // Teken iets pas als het bijna in beeld is.
   function toonStickers() {
-    kijkDoos.disconnect();
+    kijkDoos.disconnect(); teTekenen.length = 0;
     const n = klaarLijst.length, volgende = PRIJZEN.find(p => p.bij > n);
     $('stand').textContent = `Je hebt ${n} van de ${SETS.length} stickers.` + (volgende ? ` Nog ${volgende.bij - n} voor een speciale sticker!` : ' Je hebt ze allemaal!');
     const plek = (heb, naam, teken, tik) => {
@@ -424,13 +436,13 @@
   // Vernieuwen: haal elk bestand opnieuw op, voorbij het geheugen van de browser, en herlaad dan.
   $('vernieuw').onclick = async () => {
     const k = $('vernieuw'), tekst = k.querySelector('span'), balkje = k.querySelector('i');
-    const alles = ['index.html', 'style.css', 'sets.js', 'bricks.js', 'bewaar.js', 'dorp.js', 'app.js', location.pathname]; let n = 0;
+    const alles = ['index.html', 'style.css', 'toestel.js', 'sets.js', 'bricks.js', 'bewaar.js', 'dorp.js', 'app.js', location.pathname]; let n = 0;
     k.disabled = true; tekst.textContent = 'Even wachten...';
     const klaarMet = await Promise.all(alles.map(async f => {
       let ok = false; try { ok = (await fetch(f, { cache: 'reload' })).ok; } catch {}
       balkje.style.transform = `scaleX(${++n / alles.length})`; return ok;
     }));
-    if (klaarMet.some(Boolean)) { try { (await navigator.serviceWorker?.getRegistration())?.update().catch(() => {}); } catch {} return location.reload(); }
+    if (klaarMet.some(Boolean)) { try { (await navigator.serviceWorker.getRegistration()).update().catch(() => {}); } catch {} return location.reload(); }
     tekst.textContent = 'Geen internet. Probeer straks nog eens.'; balkje.style.transform = ''; k.disabled = false;
   };
   $('naarHuis').onclick = $('andere').onclick = () => { location.hash = ''; };
@@ -441,7 +453,7 @@
     catch { $('code').focus(); $('code').select(); $('kopieMelding').textContent = 'Kopieer de geselecteerde tekst hieronder.'; }
   };
   $('installeren').hidden = isApp || window.self !== window.top;
-  $('installeer').onclick = () => { vraagInstallatie?.prompt(); vraagInstallatie = null; $('installeer').hidden = true; };
+  $('installeer').onclick = () => { if (vraagInstallatie) vraagInstallatie.prompt(); vraagInstallatie = null; $('installeer').hidden = true; };
   $('gebruik').onclick = () => stelVoor($('plak').value);
   $('vraagJa').onclick = () => voorstel && neemOver(voorstel);
   $('vraagNee').onclick = () => { voorstel = null; $('vraag').hidden = true; };
@@ -456,7 +468,7 @@
   $('hulp').onclick = () => { hulpAan = !hulpAan; bewaar('hulp', hulpAan); knopStand(); missers = 0; toonSpook(); };
   $('blad').onclick = () => { if (set && !klaar) zeg(set.stappen[stap][0]); };
   $('afdruk').hidden = window.self !== window.top; $('afdruk').onclick = () => window.print();
-  knopStand(); route();
+  knopStand(); route(); window.BOUW_KLAAR = true; if ($('teOud')) $('teOud').remove();
 
   // Alleen voor de test: waar op het scherm moet het volgende blokje heen?
   window.TESTPLEK = () => {

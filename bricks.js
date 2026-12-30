@@ -23,7 +23,7 @@
   }
   const cil = (r1, r2, h, x, y, z, n = 20) => new T.CylinderGeometry(r1, r2, h, n).translate(x, y + h / 2, z);
   const cache = {};
-  // grof = minder driehoeken, voor het dorp waar honderden blokjes tegelijk staan.
+  // grof = minder driehoeken en zonder noppen (die voegt samen() toe), voor het dorp.
   function vorm(t, grof) {
     const sl = t + (grof ? '~' : ''), rond = grof ? 16 : 32;
     if (cache[sl]) return cache[sl];
@@ -35,7 +35,7 @@
       const boven = m.w === 4 ? 1.42 : cx * 0.3;
       lijf.push(cil(cx - g, cx - g, 0.18, cx, 0, cz, rond), cil(boven, cx - g, H - 0.18, cx, 0.18, cz, rond));
     }
-    if (m.soort === 'bol') lijf.push(new T.SphereGeometry(cx - g, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, H / (cx - g), 1).translate(cx, 0, cz));
+    if (m.soort === 'bol') lijf.push(new T.SphereGeometry(cx - g, grof ? 14 : 28, grof ? 6 : 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, H / (cx - g), 1).translate(cx, 0, cz));
     if (m.soort === 'schuin') {
       const s = new T.Shape();
       const p = m.kant > 0 ? [[g, 0], [m.w - g, 0], [m.w - g, 0.2], [1, H], [g, H]] : [[g, 0], [m.w - g, 0], [m.w - g, H], [m.w - 1, H], [g, 0.2]];
@@ -45,11 +45,11 @@
     if (m.soort === 'wiel') {
       lijf.push(new T.BoxGeometry(w, H - 0.6, d).translate(cx, 0.6 + (H - 0.6) / 2, cz));
       for (const z of [-0.42, m.d + 0.42]) {
-        wiel.push(new T.CylinderGeometry(0.98, 0.98, 0.78, 28).rotateX(Math.PI / 2).translate(cx, 0.98, z));
-        velg.push(new T.CylinderGeometry(0.52, 0.52, 0.86, 20).rotateX(Math.PI / 2).translate(cx, 0.98, z));
+        wiel.push(new T.CylinderGeometry(0.98, 0.98, 0.78, grof ? 16 : 28).rotateX(Math.PI / 2).translate(cx, 0.98, z));
+        velg.push(new T.CylinderGeometry(0.52, 0.52, 0.86, grof ? 10 : 20).rotateX(Math.PI / 2).translate(cx, 0.98, z));
       }
     }
-    for (const [x, z] of noppen(t)) lijf.push(cil(0.3, 0.3, 0.19, x + 0.5, H - 0.01, z + 0.5, grof ? 8 : 20));
+    if (!grof) for (const [x, z] of noppen(t)) lijf.push(cil(0.3, 0.3, 0.19, x + 0.5, H - 0.01, z + 0.5, KWALITEIT.n > 1 ? 20 : 12));
     const v = { lijf: voegSamen(lijf) };
     if (wiel.length) { v.wiel = voegSamen(wiel); v.velg = voegSamen(velg); }
     if (!grof) v.rand = new T.EdgesGeometry(v.lijf, 32);
@@ -103,18 +103,20 @@
     return prints[k];
   }
 
+  // Op trage toestellen een eenvoudiger soort verf, zonder glans
+  const soortVerf = o => { if (KWALITEIT.n > 1) return new T.MeshStandardMaterial(o); const { roughness, ...rest } = o; return new T.MeshLambertMaterial(rest); };
   const mats = {};
-  const verf = c => mats[c] || (mats[c] = new T.MeshStandardMaterial({ color: KLEUR[c], roughness: 0.38, transparent: c === 'lichtblauw', opacity: c === 'lichtblauw' ? 0.72 : 1 }));
+  const verf = c => mats[c] || (mats[c] = soortVerf({ color: KLEUR[c], roughness: 0.38, transparent: c === 'lichtblauw', opacity: c === 'lichtblauw' ? 0.72 : 1 }));
   const lijnMat = new T.LineBasicMaterial({ color: '#1a1430', transparent: true, opacity: 0.38 });
-  const rubber = new T.MeshStandardMaterial({ color: '#2b2f3a', roughness: 0.8 });
+  const rubber = soortVerf({ color: '#2b2f3a', roughness: 0.8 });
   const omtrekMat = new T.MeshBasicMaterial({ color: '#ff1f6b', side: T.DoubleSide, depthWrite: false });
 
-  function maak(b, grof) {
-    const v = vorm(b.t, grof), m = maat(b.t), g = new T.Group();
+  function maak(b) {
+    const v = vorm(b.t), m = maat(b.t), g = new T.Group();
     const schaduw = o => { o.castShadow = o.receiveShadow = true; g.add(o); };
     schaduw(new T.Mesh(v.lijf, verf(b.c)));
     if (v.wiel) { schaduw(new T.Mesh(v.wiel, rubber)); schaduw(new T.Mesh(v.velg, verf('geel'))); }
-    if (v.rand) g.add(new T.LineSegments(v.rand, lijnMat));
+    g.add(new T.LineSegments(v.rand, lijnMat));
     if (b.p) {
       const H = m.h * PL, len = b.f === 'x' ? m.d : m.w;
       const p = new T.Mesh(new T.PlaneGeometry(len - 0.06, H - 0.06), printMat(b.p, len, H));
@@ -125,25 +127,66 @@
   }
   const plaats = (g, b) => (g.position.set(b.x, b.y * PL, b.z), g);
 
-  // Voeg veel blokjes samen tot 1 vorm per kleur: veel sneller te tekenen.
+  // --- Voor het dorp: veel blokjes in zo weinig mogelijk tekenbeurten ---
+  // Alle gewone kleuren zitten in 1 vorm (kleur per hoekpunt) en alle prints op 1 groot blad.
+  const kleurMat = soortVerf({ vertexColors: true, roughness: 0.38 }), bytes = {};
+  const kleurBytes = c => bytes[c] || (bytes[c] = (k => [k.r, k.g, k.b].map(v => Math.round(v * 255)))(new T.Color(c)));
+  const blad = { x: 0, rij: 0, plek: {}, maat: KWALITEIT.n > 1 ? 100 : 50, mat: null };
+  function printPlek(naam, len, H) {
+    const k = naam + len, m = blad.maat, B = m * 10.24, R = m * 1.25; if (blad.plek[k]) return blad.plek[k];
+    if (!blad.mat) {
+      blad.cv = document.createElement('canvas'); blad.cv.width = Math.round(B); blad.cv.height = Math.round(B * 2);
+      blad.tx = new T.CanvasTexture(blad.cv); blad.tx.colorSpace = T.SRGBColorSpace; blad.tx.anisotropy = 4;
+      blad.mat = new T.MeshBasicMaterial({ map: blad.tx, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
+    }
+    const w = len * m, h = H * m; if (blad.x + w > B) { blad.x = 0; blad.rij++; }
+    const x = blad.x, y = blad.rij * R, c = blad.cv.getContext('2d'); c.save(); c.translate(x, y); TEKEN[naam](c, w, h); c.restore(); blad.x += w + m * 0.06; blad.tx.needsUpdate = true;
+    return (blad.plek[k] = { u0: x / B, u1: (x + w) / B, v0: 1 - (y + h) / (B * 2), v1: 1 - y / (B * 2) });
+  }
+  let nop = null;
   function samen(blokken) {
-    const per = new Map(), uit = new T.Group();
-    for (const b of blokken) for (const o of maak(b, true).children) {
-      if (o.geometry.type === 'PlaneGeometry') { o.position.x += b.x; o.position.y += b.y * PL; o.position.z += b.z; uit.add(o); continue; }
-      if (!per.has(o.material)) per.set(o.material, []);
-      per.get(o.material).push([o.geometry, b]);
+    if (!nop) { const n = KWALITEIT.n > 1 ? 8 : 6; nop = voegSamen([new T.CylinderGeometry(0.3, 0.3, 0.19, n, 1, true).translate(0, 0.085, 0), new T.CircleGeometry(0.3, n).rotateX(-Math.PI / 2).translate(0, 0.18, 0)]); }
+    const per = new Map(), uit = new T.Group(), bedekt = new Set(), pr = [];
+    const erbij = (mat, geo, x, y, z, k) => { if (!per.has(mat)) per.set(mat, []); per.get(mat).push([geo, x, y, z, k]); };
+    for (const b of blokken) { const m = maat(b.t); for (let x = 0; x < m.w; x++) for (let z = 0; z < m.d; z++) bedekt.add((b.x + x) + ',' + b.y + ',' + (b.z + z)); }
+    for (const b of blokken) {
+      const v = vorm(b.t, true), m = maat(b.t), eigen = b.c.startsWith('licht'), mat = eigen ? verf(b.c) : kleurMat, k = eigen ? null : kleurBytes(KLEUR[b.c]), y = b.y * PL, H = m.h * PL;
+      erbij(mat, v.lijf, b.x, y, b.z, k);
+      if (v.wiel) { erbij(kleurMat, v.wiel, b.x, y, b.z, kleurBytes('#2b2f3a')); erbij(kleurMat, v.velg, b.x, y, b.z, kleurBytes(KLEUR.geel)); }
+      // Noppen waar een ander blokje op staat, zie je toch niet
+      if (KWALITEIT.n > 1 || b.t !== 'p16x8') for (const [x, z] of noppen(b.t)) if (!bedekt.has((b.x + x) + ',' + (b.y + m.h) + ',' + (b.z + z))) erbij(mat, nop, b.x + x + 0.5, y + H, b.z + z + 0.5, k);
+      if (b.p) pr.push([b, m, y, H]);
     }
     for (const [mat, lijst] of per) {
-      const n = lijst.reduce((a, [g]) => a + g.attributes.position.array.length, 0), pos = new Float32Array(n), nor = new Float32Array(n); let i = 0;
-      for (const [g, b] of lijst) {
+      const n = lijst.reduce((a, [g]) => a + g.attributes.position.array.length, 0), pos = new Float32Array(n), nor = new Float32Array(n), kl = lijst[0][4] ? new Uint8Array((n / 3) * 4) : null; let i = 0;
+      for (const [g, x, y, z, k] of lijst) {
         const p = g.attributes.position.array; nor.set(g.attributes.normal.array, i);
-        for (let k = 0; k < p.length; k += 3) { pos[i + k] = p[k] + b.x; pos[i + k + 1] = p[k + 1] + b.y * PL; pos[i + k + 2] = p[k + 2] + b.z; }
+        for (let q = 0; q < p.length; q += 3) {
+          pos[i + q] = p[q] + x; pos[i + q + 1] = p[q + 1] + y; pos[i + q + 2] = p[q + 2] + z;
+          if (kl) { const c = ((i + q) / 3) * 4; kl[c] = k[0]; kl[c + 1] = k[1]; kl[c + 2] = k[2]; kl[c + 3] = 255; }
+        }
         i += p.length;
       }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); if (kl) g.setAttribute('color', new T.BufferAttribute(kl, 4, true));
       const o = new T.Mesh(g, mat); o.castShadow = o.receiveShadow = true; uit.add(o);
     }
+    if (pr.length) {
+      const pos = [], uv = [];
+      for (const [b, m, y, H] of pr) {
+        const len = b.f === 'x' ? m.d : m.w, q = printPlek(b.p, len, H), e = 0.03;
+        const hoek = (a, t) => { if (b.f === 'x') pos.push(b.x + m.w - 0.01, y + (t ? H - e : e), b.z + (a ? e : m.d - e)); else pos.push(b.x + (a ? m.w - e : e), y + (t ? H - e : e), b.z + m.d - 0.01); uv.push(a ? q.u1 : q.u0, t ? q.v1 : q.v0); };
+        hoek(0, 0); hoek(1, 0); hoek(1, 1); hoek(0, 0); hoek(1, 1); hoek(0, 1);
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); uit.add(new T.Mesh(g, blad.mat));
+    }
     return uit;
+  }
+  // Platte balken (straten, parken) in 1 vorm: [breed, hoog, diep, x, y, z, kleur]
+  function balken(lijst) {
+    const geo = voegSamen(lijst.map(([w, h, d, x, y, z]) => new T.BoxGeometry(w, h, d).translate(x, y, z))), kl = new Uint8Array(lijst.length * 36 * 4);
+    lijst.forEach((l, i) => { const k = kleurBytes(l[6]); for (let q = 0; q < 36; q++) kl.set([k[0], k[1], k[2], 255], (i * 36 + q) * 4); });
+    geo.setAttribute('color', new T.BufferAttribute(kl, 4, true));
+    const o = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true })); o.receiveShadow = true; return o;
   }
 
   // Waar staat een dansend bouwwerk na zoveel seconden?
@@ -169,10 +212,10 @@
     scene.add(new T.HemisphereLight('#ffffff', '#b9b2d6', 2.1));
     const z = new T.DirectionalLight('#fff6e6', 2.3); z.position.set(13, 26, 19); z.target.position.set(8, 0, 4);
     if (schaduw) {
-      z.castShadow = true; z.shadow.mapSize.set(2048, 2048); z.shadow.bias = -0.0006; z.shadow.normalBias = 0.03;
+      z.castShadow = true; z.shadow.mapSize.setScalar(KWALITEIT.n > 2 ? 2048 : 1024); z.shadow.bias = -0.0006; z.shadow.normalBias = 0.03;
       Object.assign(z.shadow.camera, { left: -16, right: 16, top: 18, bottom: -14, near: 1, far: 70 });
     }
-    scene.add(z, z.target);
+    scene.add(z, z.target); return z;
   }
 
   // Bol rond een lijst blokjes, om de camera op te richten.
@@ -192,6 +235,7 @@
   // --- Fototoestel: 1 kleine renderer die plaatjes maakt ---
   let foto, fotoCam;
   function knip(blokken, nieuw, w, h, yaw, pitch = 30, alles, ruim = 1) {
+    if (foto && foto.getContext().isContextLost()) foto = null; // toestel had geheugen tekort: nieuwe maken
     if (!foto) {
       foto = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       fotoCam = new T.PerspectiveCamera(22, 1, 1, 400);
@@ -226,5 +270,5 @@
     return uit.toDataURL('image/png');
   }
 
-  window.BLOK = { verf, samen, dansStand, sticker, PL, KLEUR, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel };
+  window.BLOK = { verf, samen, balken, dansStand, sticker, PL, KLEUR, maak, plaats, omtrek, licht, kader, richt, knip, blokPlaatje, sleutel };
 })();

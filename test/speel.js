@@ -1,5 +1,5 @@
 // Speelt elke set helemaal uit door elk blokje echt te slepen (of te tikken).
-// Gebruik: node test/speel.js <naam van een set|regels|verzamel|groepen|versier|lichtjes|overzet|offline|zoom> [map voor schermafbeeldingen]
+// Gebruik: node test/speel.js <naam van een set|regels|verzamel|groepen|versier|lichtjes|overzet|offline|zoom|oud|kwaliteit> [map voor schermafbeeldingen]
 // Start ze gerust naast elkaar; raket draait met animaties aan, de rest zonder (sneller).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -13,6 +13,7 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url.split('
   const nieuw = async (w, h) => {
     const c = await br.newContext({ viewport: { width: w, height: h }, reducedMotion: wie === 'raket' ? 'no-preference' : 'reduce' });
     await c.route(/^https:/, r => r.abort());
+    if (uit && wie !== 'kwaliteit') await c.addInitScript(() => { window.BOUW_NIVEAU = 3; }); // schermafbeeldingen in volle kwaliteit
     const p = await c.newPage(); p.on('pageerror', e => fouten.push(e.message)); await p.goto(url); return p;
   };
   const maten = { dino: [1024, 768], raket: [390, 780], eenhoorn: [820, 1100], ijskar: [1280, 720], kasteel: [844, 390], brandweer: [900, 650], boot: [390, 700], poes: [768, 900], robot: [900, 650], taart: [390, 700], trein: [900, 650], olifant: [768, 900], boerderij: [900, 650], zeemeermin: [390, 700], speeltuin: [900, 650], heli: [900, 650], draak: [768, 900], pinguin: [390, 700], race: [900, 650], graaf: [900, 650], sneeuwpop: [390, 700], giraf: [768, 900], kabouter: [900, 650], vuurtoren: [390, 700], uil: [900, 650], ziekenwagen: [900, 650], koets: [900, 650], duikboot: [390, 700], schildpad: [768, 900], camper: [900, 650], leeuw: [390, 700], kikker: [900, 650], vliegtuig: [900, 650], poppenhuis: [768, 900], krokodil: [900, 650], tractor: [900, 650], hond: [768, 900], flamingo: [390, 700], walvis: [900, 650], spookhuis: [900, 650], vuilniswagen: [900, 650], ufo: [390, 700], pizzeria: [768, 900], kameel: [900, 650], bijen: [900, 650], molen: [900, 650], boomhut: [768, 900], school: [900, 650], heks: [390, 700], fee: [900, 650], ridder: [900, 650], paashaas: [390, 700], maanbasis: [900, 650], ballon: [768, 900], vlinder: [900, 650] };
@@ -50,7 +51,7 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url.split('
     const q = await laad(1024, 768, { klaar: sets.slice(0, -1).map(s => s.id), [sets.at(-1).id]: sets.at(-1).stappen.length - 1 });
     await naar(q, sets.at(-1).id); for (let i = 0; i < 4; i++) { const u = await q.evaluate(() => TESTPLEK()); if (!u) break; await q.locator(`.blokje[data-s="${u.s}"]`).press('Enter'); }
     await q.waitForSelector('#beloning:not([hidden])'); eis(await q.locator('#beloning img:visible').count() === 2, 'de laatste set geeft ook een speciale sticker'); await foto(q, 'beloning-25');
-    await naar(q, 'stickers'); eis(await q.locator('.heb').count() === sets.length + prijzen.length, 'alle stickers verzameld'); await q.locator('#prijzen').scrollIntoViewIfNeeded(); await q.waitForTimeout(800); eis(await q.locator('#prijzen img[src^="data:image"]').count() === prijzen.length, 'speciale stickers verschijnen bij het scrollen'); if (uit) await q.screenshot({ path: path.join(uit, 'stickers.png'), fullPage: true });
+    await naar(q, 'stickers'); eis(await q.locator('.heb').count() === sets.length + prijzen.length, 'alle stickers verzameld'); await q.locator('#prijzen').scrollIntoViewIfNeeded(); await q.waitForFunction(n => document.querySelectorAll('#prijzen img[src^="data:image"]').length === n, prijzen.length, { timeout: 8000 }).catch(() => {}); eis(await q.locator('#prijzen img[src^="data:image"]').count() === prijzen.length, 'speciale stickers verschijnen bij het scrollen'); if (uit) await q.screenshot({ path: path.join(uit, 'stickers.png'), fullPage: true });
     const t0 = Date.now(); await naar(q, 'dorp'); eis(await q.evaluate(() => DORP.plekken().length) === sets.length + 1, 'vol dorp heeft alle sets en een plein'); console.log('dorp', JSON.stringify(await q.evaluate(() => DORP.info())), Date.now() - t0, 'ms'); await foto(q, 'dorp-vol');
     await q.mouse.move(500, 400); await q.mouse.wheel(0, -900); await q.mouse.down(); await q.mouse.move(650, 480, { steps: 3 }); await q.mouse.up(); await q.waitForTimeout(500); await foto(q, 'dorp-dichtbij');
   }
@@ -140,6 +141,51 @@ const srv = http.createServer((q, r) => { const f = path.join(map, q.url.split('
     await p.evaluate(() => { location.hash = ''; }); await p.waitForTimeout(400); await p.click('#vernieuw'); await p.waitForTimeout(800); eis(/Geen internet/.test(await p.locator('#vernieuw').textContent()), 'vernieuwen zegt dat er geen internet is'); await p.reload(); await p.waitForSelector('.doos');
     await p.evaluate(() => { location.hash = 'bewaren'; }); await p.waitForTimeout(600); await foto(p, 'ouders');
     console.log(fouten.length ? 'FOUTEN: ' + fouten.join('\n') : 'Geen fouten'); await br.close(); process.exit(fouten.length ? 1 : 0);
+  }
+  if (wie === 'oud') { // bootst een iPad met iOS 12 na
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const c = await br.newContext({ viewport: { width: 768, height: 954 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }), sets = require('../sets.js').SETS;
+    await c.addInitScript(() => {
+      for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(n, e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
+      for (const n of ['PointerEvent', 'ResizeObserver', 'IntersectionObserver', 'WebGL2RenderingContext', 'visualViewport']) delete window[n];
+      delete Element.prototype.replaceChildren; delete Array.prototype.at; delete Element.prototype.setPointerCapture; delete navigator.__proto__.serviceWorker;
+      const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (s, o) { return s === 'webgl2' ? null : g.call(this, s, o); };
+      window.BOUW_GEEN_GAP = true;
+    });
+    // CSS die iOS 12 niet kent, eruit halen
+    await c.route(/style\.css/, async r => {
+      let s = fs.readFileSync(path.join(map, 'style.css'), 'utf8').replace(/@supports not \(aspect-ratio:1\)/, '@media all');
+      s = s.replace(/[a-z-]+:clamp\([^;}]*\)/g, '').replace(/aspect-ratio:[^;}]+/g, '').replace(/height:100dvh/g, '').replace(/(^|[;{])inset:[^;}]+/g, '$1').replace(/margin-(block|inline):[^;}]+/g, '').replace(/touch-action:(pan|none)[^;}]*/g, '');
+      const flex = ['#vernieuw', '.verzamel button', '.munt', '#versier', '#winkel', '.rij', '#groepen button', '.balk', '#bak', '#feest div', '#stappen .nodig', '#stappen .nodig span'];
+      s = s.replace(/([^{}]+)\{([^{}]*)\}/g, (a, k, i) => (flex.includes(k.replace(/^.*\*\//s, '').trim()) && !/display:grid/.test(i) ? `${k}{${i.replace(/(^|;)gap:[^;]+/g, '$1')}}` : a)); await r.fulfill({ contentType: 'text/css', body: s });
+    });
+    const p = await c.newPage(); p.on('pageerror', e => fouten.push(e.message)); const cdp = await c.newCDPSession(p);
+    const raak = (type, ...pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt.map(([x, y], id) => ({ x, y, id })) });
+    const veeg = async (x, y, x2, y2) => { await raak('touchStart', [x, y]); for (let i = 1; i <= 6; i++) await raak('touchMove', [x + ((x2 - x) * i) / 6, y + ((y2 - y) * i) / 6]); await raak('touchEnd'); };
+    const naar = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(900); };
+    await p.goto(url); await p.evaluate(d => { localStorage.setItem('bouw.klaar', JSON.stringify(d)); localStorage.setItem('bouw.munten', 200); }, sets.slice(0, 54).map(s => s.id)); await p.reload(); await p.waitForTimeout(1500);
+    eis(await p.evaluate(() => window.BOUW_KLAAR && KWALITEIT.n <= 1), 'start op, in lichte kwaliteit'); eis(await p.locator('.doos img[src]').count() >= 3, 'dozen worden getekend'); await foto(p, 'oud-thuis');
+    await veeg(400, 800, 400, 300); await p.waitForTimeout(500); eis(await p.evaluate(() => pageYOffset) > 100, 'scrollen'); await p.evaluate(() => scrollTo(0, 0));
+    await naar('vlinder'); let n = 0;
+    for (; n < 25; n++) { await p.waitForFunction(() => { const t = TESTPLEK(); return t && t.rust; }); const t = await p.evaluate(() => TESTPLEK()), b = await p.locator(`.blokje[data-s="${t.s}"]`).boundingBox(); await veeg(b.x + b.width / 2, b.y + b.height / 2, t.x, t.y + 46); await p.waitForTimeout(80); }
+    const st = await p.evaluate(() => TESTPLEK() ? TESTPLEK().stap : 99); eis(st >= 14, 'bouwen door te slepen met de vinger (stap ' + st + ')'); await p.waitForTimeout(700); await foto(p, 'oud-bouwen');
+    await naar('vlinder-boek'); await foto(p, 'oud-boek'); await naar('stickers'); await p.waitForTimeout(600); await foto(p, 'oud-stickers');
+    await naar('dorp'); await p.waitForFunction(() => DORP.info().nogTeBouwen === 0, null, { timeout: 30000 }); await p.waitForTimeout(500); console.log('vol dorp', JSON.stringify(await p.evaluate(() => DORP.info()))); await foto(p, 'oud-dorp');
+    const v = await p.evaluate(() => DORP.plekken()[1].x); await veeg(400, 400, 550, 400); await p.waitForTimeout(300); eis(Math.abs(await p.evaluate(() => DORP.plekken()[1].x) - v) > 60, 'dorp verschuiven');
+    await p.tap('#versier'); await p.waitForTimeout(600); await p.evaluate(() => DORP.naar(22, 3, 50)); const w = await p.locator('#winkel [data-id=roodlicht]').boundingBox(), d = await p.evaluate(() => DORP.park(0, 0, -1)); await veeg(w.x + 50, w.y + 50, d.x, d.y + 50); await p.waitForTimeout(400);
+    eis(await p.locator('#munten').textContent() === '199', 'kopen door te slepen'); await veeg(600, 900, 200, 900); await p.waitForTimeout(500); eis(await p.evaluate(() => document.getElementById('winkel').scrollLeft) > 50, 'winkel opzij vegen'); await p.waitForTimeout(600); await p.tap('#nacht'); await p.waitForTimeout(500); eis(await p.locator('#nacht').getAttribute('aria-pressed') === 'true', 'nacht'); await foto(p, 'oud-winkel');
+    await naar(''); eis(await p.evaluate(() => DORP.info().nogTeBouwen === 0), 'dorp wordt opgeruimd uit het geheugen');
+    // Het grafische geheugen valt weg, zoals op een toestel met te weinig geheugen
+    await naar('dino'); await p.evaluate(() => { const g = document.getElementById('doek').getContext('webgl').getExtension('WEBGL_lose_context'); g.loseContext(); setTimeout(() => g.restoreContext(), 200); }); await p.waitForTimeout(900);
+    const beeld = await p.locator('#doek').screenshot(); eis(beeld.length > 4000, 'beeld komt terug na geheugentekort'); await foto(p, 'oud-herstel');
+  }
+  if (wie === 'kwaliteit') {
+    const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };
+    const p = await nieuw(400, 400), proef = (n, ms, keer) => p.evaluate(([n, ms, keer]) => { localStorage.removeItem('bouw.kwaliteit'); KWALITEIT.n = n; KWALITEIT.opnieuw(); for (let i = 0; i < keer; i++) KWALITEIT.meet(ms); return KWALITEIT.n; }, [n, ms, keer]);
+    eis(await proef(3, 17, 500) === 3, 'vlot toestel houdt hoge kwaliteit'); eis(await proef(3, 34, 500) === 3, 'spaarstand (30 beelden) telt niet als traag');
+    eis(await proef(3, 60, 75) === 2, 'traag: een trapje lager'); eis(await proef(3, 200, 75) === 1, 'heel traag: twee trapjes lager'); eis(await proef(1, 80, 400) === 0, 'blijft traag: zuinigste stand');
+    await p.evaluate(() => localStorage.setItem('bouw.kwaliteit', JSON.stringify({ n: 1, sinds: Date.now() }))); await p.reload(); eis(await p.evaluate(() => KWALITEIT.n) === 1, 'wordt onthouden');
+    await p.evaluate(() => localStorage.setItem('bouw.kwaliteit', JSON.stringify({ n: 1, sinds: Date.now() - 15 * 864e5 }))); await p.reload(); eis(await p.evaluate(() => KWALITEIT.n) >= 2, 'na twee weken probeert het opnieuw');
   }
   if (wie === 'overzet') {
     const eis = (ok, t) => { console.log((ok ? 'ok   ' : 'FOUT ') + t); if (!ok) fouten.push(t); };

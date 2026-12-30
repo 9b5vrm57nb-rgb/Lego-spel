@@ -69,6 +69,10 @@ Open `index.html` in een browser. Er is geen installatie nodig. Online kan je he
 - **Vernieuwen** (balk bovenaan): haalt de nieuwste versie op. De voortgang blijft bewaard.
 - **Boekje**: alle stappen en alle blokjes op een rij, ook om af te drukken.
 
+## Oude en nieuwe toestellen
+
+Het spel mikt op iOS 12 (iPad Air, mini 2, iPhone 5s) en Chrome 64 of nieuwer. `toestel.js` laadt als eerste, vult ontbrekende functies aan en kiest de beeldkwaliteit. Gaat het tekenen te traag, dan zakt de kwaliteit vanzelf: eerst minder scherp, dan zonder schaduw. Gebruik in de code geen `?.`, `??` of `.at()`; `test/check.js` controleert dat.
+
 ## Verzamelen
 
 - **Stickerboek**: elke afgewerkte set geeft een sticker, en na elke 5 sets komt er een speciale bij.
@@ -94,6 +98,8 @@ node test/speel.js verzamel   # stickerboek en dorp
 node test/speel.js versier    # muntjes, versieren en nacht
 node test/speel.js lichtjes   # veel lichtjes overal in het dorp
 ./bouw-site.sh /tmp/site proef123 && MAP=/tmp/site node test/speel.js offline   # zonder internet
+node test/speel.js oud        # nagebootste iPad met iOS 12
+node test/speel.js kwaliteit  # past zich aan trage toestellen aan
 node test/speel.js overzet    # bewaarcode
 node test/speel.js zoom       # pagina zoomt niet in, winkel met de vinger
 ```

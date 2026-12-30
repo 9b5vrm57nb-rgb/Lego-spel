@@ -33,6 +33,8 @@ for (const s of SETS) {
   });
   console.log(`${s.naam}: ${s.stappen.length} stappen, ${n} blokjes`);
 }
+// iOS 12 kent deze schrijfwijzen niet: het hele spel zou niet starten
+for (const f of ['toestel.js', 'sets.js', 'bricks.js', 'bewaar.js', 'dorp.js', 'app.js', 'sw.js']) { const m = /\?\.[a-zA-Z([]|\?\?|\.at\(|\.replaceAll\(|structuredClone|\|\|=|&&=/.exec(require('fs').readFileSync(__dirname + '/../' + f, 'utf8')); if (m) meld(f, 'gebruikt te nieuwe JavaScript:', m[0]); }
 if (SETS.length > 63) meld('de bewaarcode kan maar 63 sets aan');
 // Prijzen op het plein mogen niet door elkaar staan
 const plek = JSON.parse(/plek = (\[\[.*?\]\]);/.exec(require('fs').readFileSync(__dirname + '/../dorp.js', 'utf8'))[1]), plein = new Map();

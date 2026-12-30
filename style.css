@@ -5,7 +5,7 @@
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
 /* Geen inzoomen van de pagina (knijpen of dubbel tikken): scrollen mag wel */
-html,body,body *{touch-action:pan-x pan-y}
+html,body,body *{touch-action:manipulation;touch-action:pan-x pan-y}
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 textarea{user-select:text;-webkit-user-select:text}
 body{background:#ffd21f;color:var(--inkt);font:600 18px/1.35 "Baloo 2","Comic Sans MS",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
@@ -25,13 +25,13 @@ img{display:block;-webkit-user-drag:none;user-select:none}
 /* Vernieuwbalk */
 #vernieuw{position:relative;overflow:hidden;width:100%;min-height:56px;margin-bottom:22px;border-radius:28px;background:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 0 rgba(0,0,0,.22)}
 #vernieuw:active{transform:translateY(3px);box-shadow:none}
-#vernieuw i{position:absolute;inset:0;background:#a5dc3c;transform:scaleX(0);transform-origin:left;transition:transform .25s}
+#vernieuw i{position:absolute;top:0;right:0;bottom:0;left:0;background:#a5dc3c;transform:scaleX(0);transform-origin:left;transition:transform .25s}
 #vernieuw svg{position:relative;width:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #vernieuw span{position:relative}
 
 /* Verzamelen */
 .verzamel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}
-.verzamel button{min-height:76px;border-radius:22px;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:clamp(19px,3vw,28px);line-height:1.05;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.28)}
+.verzamel button{min-height:76px;border-radius:22px;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:23px;font-size:clamp(19px,3vw,28px);line-height:1.05;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.28)}
 .verzamel button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
 .verzamel svg{width:44px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #naarDorp{background:#1f8a3b}#naarStickers{background:#7b3fe4}#naarWinkel{background:#d92d6c}
@@ -39,13 +39,13 @@ img{display:block;-webkit-user-drag:none;user-select:none}
 #tel{background:#fff;color:var(--inkt);border-radius:18px;padding:3px 12px;font-size:20px;white-space:nowrap}
 #beloning{position:absolute;left:12px;top:12px;z-index:2;background:none;padding:0;display:flex;flex-direction:column;align-items:flex-start}
 #beloning span{background:#7b3fe4;color:#fff;font-weight:800;border-radius:18px;padding:4px 14px}
-#beloning img{width:clamp(110px,22vmin,190px);animation:plak .7s .3s cubic-bezier(.3,1.7,.5,1) backwards}
+#beloning img{width:142px;width:clamp(110px,22vmin,190px);animation:plak .7s .3s cubic-bezier(.3,1.7,.5,1) backwards}
 @keyframes plak{from{transform:scale(3) rotate(-40deg);opacity:0}}
 #dorp{position:relative;height:100vh;height:100dvh;overflow:hidden;background:#9fdcff}
-#dorpDoek{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#dorp .balk{position:absolute;inset:12px 12px auto;pointer-events:none}
+#dorpDoek{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#dorp .balk{position:absolute;top:12px;left:12px;right:12px;pointer-events:none}
 #dorp .balk button{pointer-events:auto}
-#dorp h1{font-size:clamp(24px,4vw,36px);background:#fff;border-radius:28px;padding:8px 20px 6px;margin-right:auto}
+#dorp h1{font-size:29px;font-size:clamp(24px,4vw,36px);background:#fff;border-radius:28px;padding:8px 20px 6px;margin-right:auto}
 .zoom{position:absolute;right:12px;bottom:16px;display:grid;gap:12px}
 #bord{position:absolute;left:12px;right:84px;bottom:92px;display:flex;pointer-events:none}
 #bord strong{background:#fff;border-radius:28px;min-height:56px;padding:10px 20px;display:flex;align-items:center;font-size:20px;line-height:1.15}
@@ -71,19 +71,19 @@ button.munt{cursor:pointer}
 #beloning .munt{margin-top:8px;height:40px}
 .ouders{text-align:center;margin-top:34px;font-size:17px}.ouders a{color:var(--inkt);display:inline-block;padding:10px}
 #bewaren{min-height:100%;padding:12px 20px 40px;background:#fff}
-#bewaren>*{max-width:760px;margin-inline:auto}
-#bewaren h1{font-size:clamp(28px,5vw,44px)}#bewaren h2{font-size:26px;margin-bottom:6px}
+#bewaren>*{max-width:760px;margin-left:auto;margin-right:auto}
+#bewaren h1{font-size:34px;font-size:clamp(28px,5vw,44px)}#bewaren h2{font-size:26px;margin-bottom:6px}
 #bewaren section{margin-top:26px}#bewaren p+p{margin-top:10px}#bewaren b{font-weight:800}#bewaren .rond{background:#ffd21f}
 #bewaren .knop{background:#ffd21f}#vraagNee{background:#e9e4f2!important}
 #vraag{background:#e3d6fb;border-radius:22px;padding:18px}
-.rij{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-block:12px}
+.rij{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;margin-bottom:12px}
 #bewaren textarea{width:100%;font:16px/1.4 ui-monospace,monospace;color:var(--inkt);background:#f5f1fc;border:2px solid #bda9e0;border-radius:14px;padding:10px;resize:vertical;word-break:break-all}
 #qr svg{width:min(100%,280px);height:auto;display:block;margin-top:10px}
 #stickers{min-height:100%;background:#7b3fe4;padding:12px 20px 40px;color:#fff}
-#stickers>*{max-width:1100px;margin-inline:auto}
-#stickers h1{flex:1;font-size:clamp(28px,5vw,46px)}
-#stand{font-size:22px;margin-block:16px}
-#stickers h2{font-size:28px;margin-block:28px 12px}
+#stickers>*{max-width:1100px;margin-left:auto;margin-right:auto}
+#stickers h1{flex:1;font-size:35px;font-size:clamp(28px,5vw,46px)}
+#stand{font-size:22px;margin-top:16px;margin-bottom:16px}
+#stickers h2{font-size:28px;margin-top:28px;margin-bottom:12px}
 .vel{background:#e3d6fb;border-radius:22px;padding:14px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;color:var(--inkt)}
 .plek{background:none;padding:6px 2px;display:flex;flex-direction:column;align-items:center;text-align:center;font-weight:800;line-height:1.1}
 .plek img{width:100%;aspect-ratio:1}
@@ -96,14 +96,14 @@ button.munt{cursor:pointer}
 /* Dozen */
 #thuis{min-height:100%;max-width:1240px;margin:auto;padding:28px 20px 40px}
 #thuis header{margin-bottom:20px}
-#thuis h1{font-size:clamp(44px,8vw,76px)}
+#thuis h1{font-size:57px;font-size:clamp(44px,8vw,76px)}
 #thuis header p{font-size:22px}
 #groepen{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:22px}
-#groepen button{background:#fff;border-radius:18px;padding:6px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:clamp(15px,1.9vw,20px);line-height:1.05;box-shadow:0 5px 0 rgba(0,0,0,.2);color:var(--inkt)}
+#groepen button{background:#fff;border-radius:18px;padding:6px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:17px;font-size:clamp(15px,1.9vw,20px);line-height:1.05;box-shadow:0 5px 0 rgba(0,0,0,.2);color:var(--inkt)}
 #groepen button[aria-pressed=true]{background:var(--set);color:#fff;transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 #groepen img,#groepen svg{width:min(100%,92px);aspect-ratio:1;object-fit:contain}
 #groepen span{flex:1;display:grid;place-items:center;text-align:center}
-#dozen h2{font-size:clamp(24px,3.4vw,34px);margin:26px 0 12px}
+#dozen h2{font-size:28px;font-size:clamp(24px,3.4vw,34px);margin:26px 0 12px}
 #dozen section:first-child h2{margin-top:0}
 .rooster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .doos{position:relative;display:flex;flex-direction:column;text-align:left;padding:0;border-radius:22px;overflow:hidden;background:var(--set);color:#fff;box-shadow:0 8px 0 var(--donker);transition:transform .15s}
@@ -112,7 +112,7 @@ button.munt{cursor:pointer}
 .doos .plaat{aspect-ratio:3/2;width:100%;padding:8px 8px 0;background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.5),transparent 62%)}
 .doos img{width:100%;height:100%;object-fit:contain}
 .doos .naam{display:block;background:var(--donker);padding:8px 10px 10px;width:100%;flex:1;text-align:center}
-.doos strong{display:block;font-weight:800;font-size:clamp(17px,2.4vw,24px);line-height:1.1}
+.doos strong{display:block;font-weight:800;font-size:20px;font-size:clamp(17px,2.4vw,24px);line-height:1.1}
 .doos .bezig{position:absolute;top:8px;right:8px;background:#fff;color:var(--inkt);border-radius:14px;padding:2px 10px;font-size:16px}
 
 /* Bouwen */
@@ -121,13 +121,13 @@ button.munt{cursor:pointer}
 #voortgang{flex:1;height:26px;border-radius:13px;background:rgba(255,255,255,.4);overflow:hidden}
 #voortgang i{display:block;height:100%;width:0;border-radius:13px;background:#fff;transition:width .4s}
 #blad{grid-area:blad;background:#fff;border-radius:18px;position:relative;display:flex;flex-direction:column;justify-content:center;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
-#stapNr{position:absolute;left:18px;top:8px;font-weight:800;font-size:clamp(40px,6vw,64px);line-height:1.1}
+#stapNr{position:absolute;left:18px;top:8px;font-weight:800;font-size:50px;font-size:clamp(40px,6vw,64px);line-height:1.1}
 #stapPlaat{width:100%;height:0;flex:1;object-fit:contain}
-#stapTekst{text-align:center;font-size:clamp(20px,2.3vw,27px);line-height:1.2;padding:4px 4px 8px}
+#stapTekst{text-align:center;font-size:23px;font-size:clamp(20px,2.3vw,27px);line-height:1.2;padding:4px 4px 8px}
 #veld{grid-area:veld;position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.62),rgba(255,255,255,.12) 72%)}
-#doek{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#doek{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #terug{position:absolute;left:12px;bottom:14px}
-#bak{grid-area:bak;display:flex;justify-content:center;gap:12px;height:clamp(104px,18vh,150px)}
+#bak{grid-area:bak;display:flex;justify-content:center;gap:12px;height:122px;height:clamp(104px,18vh,150px)}
 .blokje{flex:0 1 190px;position:relative;background:#fff;border-radius:18px;padding:8px;box-shadow:0 6px 0 rgba(0,0,0,.2);touch-action:none;cursor:grab}
 .blokje img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .blokje b{position:absolute;right:8px;top:4px;font-weight:800;font-size:24px;line-height:1.2}
@@ -136,8 +136,8 @@ button.munt{cursor:pointer}
 .blokje.dit{animation:dit .7s 3}
 @keyframes mis{25%{transform:translateX(-9px)}50%{transform:translateX(9px)}75%{transform:translateX(-6px)}}
 @keyframes dit{50%{transform:translateY(-12px)}}
-#feest{position:absolute;inset:auto 0 0;padding:16px;text-align:center;pointer-events:none}
-#feest h2{font-size:clamp(26px,4.2vw,46px);color:var(--inkt);background:#fff;border-radius:18px;padding:12px 18px;display:inline-block;margin-bottom:14px}
+#feest{position:absolute;left:0;right:0;bottom:0;padding:16px;text-align:center;pointer-events:none}
+#feest h2{font-size:34px;font-size:clamp(26px,4.2vw,46px);color:var(--inkt);background:#fff;border-radius:18px;padding:12px 18px;display:inline-block;margin-bottom:14px}
 #feest div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;pointer-events:auto}
 #nogEens{background:#ffe95c}
 .klaar #bak,.klaar #blad,.klaar #terug,.klaar #hulp{display:none}
@@ -147,9 +147,9 @@ button.munt{cursor:pointer}
 
 /* Boekje */
 #boek{min-height:100%;padding:12px 20px 40px;background:var(--set)}
-#boek>*{max-width:1200px;margin-inline:auto}
-#boek .balk h1{flex:1;font-size:clamp(28px,5vw,46px)}
-#boek h2{font-size:26px;margin-block:26px 12px}
+#boek>*{max-width:1200px;margin-left:auto;margin-right:auto}
+#boek .balk h1{flex:1;font-size:35px;font-size:clamp(28px,5vw,46px)}
+#boek h2{font-size:26px;margin-top:26px;margin-bottom:12px}
 #onderdelen{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;background:#fff;border-radius:18px;padding:14px}
 #onderdelen figure{margin:0;text-align:center}
 #onderdelen img{width:100%}
@@ -178,7 +178,7 @@ button.munt{cursor:pointer}
   .verzamel{gap:10px}.verzamel button{flex-direction:column;gap:4px;padding:10px 4px;font-size:17px;justify-content:flex-start}
   #feest div{display:grid;grid-template-columns:1fr 1fr}#feest .knop{padding:8px 10px}
   #stickersDorp{padding:8px 14px}
-  #thuis{padding-inline:14px}
+  #thuis{padding-left:14px;padding-right:14px}
   #groepen{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#groepen img,#groepen svg{width:68px}
   .rooster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .doos{border-radius:18px;box-shadow:0 5px 0 var(--donker)}
@@ -193,4 +193,21 @@ button.munt{cursor:pointer}
   body,#boek{background:#fff}#boek .balk button{display:none}#boek{padding:0}
   #stappen{grid-template-columns:repeat(3,1fr)}#stappen li,#onderdelen{border:1px solid #bbb;break-inside:avoid}
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+
+/* Oude browsers. geen-gap zet toestel.js erbij als 'gap' in een flex-rij niet werkt. */
+.geen-gap .balk>*+*{margin-left:12px}
+.geen-gap .munt::before,.geen-gap #vernieuw svg{margin-right:8px}
+.geen-gap #winkel>*+*,.geen-gap #bak>*+*{margin-left:10px}
+.geen-gap #versier svg{margin-right:10px}.geen-gap #winkel button>*+*{margin-top:4px}
+.geen-gap .rij>*,.geen-gap #feest .knop{margin:0 12px 12px 0}
+.geen-gap .verzamel button>*+*{margin-left:12px}
+.geen-gap #groepen button>*+*{margin-top:2px}
+.geen-gap #stappen .nodig span{margin-right:12px}.geen-gap #stappen .nodig b{margin-left:4px}
+@media(max-width:1000px){.geen-gap .verzamel button>*+*{margin:4px 0 0}}
+@media(orientation:landscape) and (max-height:480px){.geen-gap #bak>*+*{margin:10px 0 0}}
+@supports not (aspect-ratio:1){
+  .doos .plaat{height:0;padding:0 0 66%;position:relative}
+  .doos .plaat img{position:absolute;left:4%;top:6%;width:92%;height:94%}
+  .plek img,#stappen li>img,#groepen img{min-height:60px}
 }

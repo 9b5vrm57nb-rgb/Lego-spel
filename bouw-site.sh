@@ -7,5 +7,5 @@ mkdir "$uit"
 cp -r index.html style.css manifest.webmanifest ./*.js vendor fonts iconen "$uit"/
 sed -i -E "s/(src|href)=\"([a-z\/.0-9-]+\.(js|css))\"/\1=\"\2?v=$v\"/" "$uit/index.html"
 sed -i "s/const V = 'dev'/const V = '$v'/" "$uit/sw.js"
-test "$(grep -c "?v=$v" "$uit/index.html")" = 8
+test "$(grep -c "?v=$v" "$uit/index.html")" = 9
 grep -q "const V = '$v'" "$uit/sw.js"
